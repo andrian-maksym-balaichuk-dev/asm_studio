@@ -1,4 +1,5 @@
-#include <asmstudio/dsl/Function.hpp>
+#include <span>
+#include <asmstudio/dsl/Function.h>
 
 #include <utility>
 
@@ -58,7 +59,7 @@ Variable& Function::createPtr(std::string name, const std::uint64_t initialAddre
     return makeVar(std::move(name), DataType::Ptr, InitValue{ initialAddress });
 }
 
-compat::Span<const std::unique_ptr<Variable>> Function::variables() const noexcept
+std::span<const std::unique_ptr<Variable>> Function::variables() const noexcept
 {
     return m_vars;
 }
@@ -83,7 +84,7 @@ void Function::call(std::string_view callee, std::vector<ExprNode> arguments)
     pushStmt(Stmt{ CallStmt{ std::string(callee), std::move(arguments) } });
 }
 
-compat::Span<const Stmt> Function::statements() const noexcept
+std::span<const Stmt> Function::statements() const noexcept
 {
     return m_stmts;
 }

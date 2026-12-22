@@ -1,5 +1,5 @@
-#include <asmstudio/dsl/Condition.hpp>
-#include <asmstudio/dsl/Variable.hpp>
+#include <asmstudio/dsl/Condition.h>
+#include <asmstudio/dsl/Variable.h>
 
 #include <gtest/gtest.h>
 

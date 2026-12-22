@@ -1,7 +1,8 @@
-#include <asmstudio/support/Diagnostic.hpp>
+#include <span>
+#include <algorithm>
+#include <asmstudio/support/Diagnostic.h>
 
-#include <asmstudio/support/Compat.hpp>
-
+#include <format>
 #include <string_view>
 #include <utility>
 
@@ -29,7 +30,7 @@ void DiagnosticBag::emit(Severity severity, std::string message, SourceRange ran
 
 bool DiagnosticBag::hasErrors() const noexcept
 {
-    return compat::ranges::any_of(m_diagnostics, [](const Diagnostic& diagnostic) {
+    return std::ranges::any_of(m_diagnostics, [](const Diagnostic& diagnostic) {
         return diagnostic.severity == Severity::Error || diagnostic.severity == Severity::Fatal;
     });
 }
@@ -39,24 +40,24 @@ bool DiagnosticBag::empty() const noexcept
     return m_diagnostics.empty();
 }
 
-compat::Span<const Diagnostic> DiagnosticBag::all() const noexcept
+std::span<const Diagnostic> DiagnosticBag::all() const noexcept
 {
     return m_diagnostics;
 }
 
-void DiagnosticBag::print(std::ostream& out) const
+std::string DiagnosticBag::toString() const
 {
+    std::string text{};
     for (const auto& [severity, message, range] : m_diagnostics)
     {
-        out << severityLabel(severity);
-
+        text += severityLabel(severity);
         if (range.line != 0)
         {
-            out << ':' << range.line << ':' << range.col;
+            text += std::format(":{}:{}", range.line, range.col);
         }
-
-        out << ": " << message << '\n';
+        text += std::format(": {}\n", message);
     }
+    return text;
 }
 
 void DiagnosticBag::clear() noexcept

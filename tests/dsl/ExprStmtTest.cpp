@@ -1,7 +1,7 @@
-#include <asmstudio/dsl/Expr.hpp>
-#include <asmstudio/dsl/Function.hpp>
-#include <asmstudio/dsl/Stmt.hpp>
-#include <asmstudio/dsl/Variable.hpp>
+#include <asmstudio/dsl/Expr.h>
+#include <asmstudio/dsl/Function.h>
+#include <asmstudio/dsl/Stmt.h>
+#include <asmstudio/dsl/Variable.h>
 
 #include <gtest/gtest.h>
 

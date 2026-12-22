@@ -1,18 +1,19 @@
-#include <asmstudio/dsl/Expr.hpp>
-#include <asmstudio/dsl/Function.hpp>
-#include <asmstudio/support/Diagnostic.hpp>
-#include <asmstudio/ir/IRTypes.hpp>
-#include <asmstudio/ir/Lowering.hpp>
-#include <asmstudio/sim/Simulator.hpp>
+#include <asmstudio/dsl/Expr.h>
+#include <asmstudio/dsl/Function.h>
+#include <asmstudio/support/Diagnostic.h>
+#include <asmstudio/ir/Module.h>
+#include <asmstudio/dsl/Lowering.h>
+#include <asmstudio/sim/Simulator.h>
 
 #include <gtest/gtest.h>
-#include <sstream>
+#include <algorithm>
+#include <string_view>
 #include <utility>
 
 using namespace asmstudio;
 
-// Helper: lower a single Function to an IRModule.
-static IRModule lowerFn(std::string_view name, auto&& setup)
+// Helper: lower a single Function to an ir::Module.
+static ir::Module lowerFn(std::string_view name, auto&& setup)
 {
     auto fn = std::make_unique<Function>(std::string(name));
     setup(*fn);
@@ -22,28 +23,28 @@ static IRModule lowerFn(std::string_view name, auto&& setup)
     return lower(name, fns, diags);
 }
 
-static ValueId pushValue(IRFunction& function, DataType type, std::optional<IRConstant> constant = std::nullopt)
+static ValueId pushValue(ir::Function& function, DataType type, std::optional<ir::Constant> constant = std::nullopt)
 {
     const ValueId valueId{ static_cast<std::uint32_t>(function.values.size()) };
-    function.values.push_back(IRValue{ type, std::move(constant) });
+    function.values.push_back(ir::Value{ type, std::move(constant) });
     return valueId;
 }
 
-static IRModule makeManualModule()
+static ir::Module makeManualModule()
 {
-    IRModule module{};
+    ir::Module module{};
     module.name = "manual";
 
-    IRFunction callee{};
+    ir::Function callee{};
     callee.name = "callee";
-    const ValueId calleeReturnValue{ pushValue(callee, DataType::Int64, IRConstant{ int64_t(11) }) };
+    const ValueId calleeReturnValue{ pushValue(callee, DataType::Int64, ir::Constant{ int64_t(11) }) };
     callee.blocks.push_back(
-        IRBlock{ "entry", BlockId{ 0 }, { IRInstr{ IROp::Ret, { calleeReturnValue }, {}, {}, {}, {}, {}, {} } } });
+        ir::Block{ "entry", BlockId{ 0 }, { ir::Instr{ ir::Op::Ret, { calleeReturnValue }, {}, {}, {}, {}, {}, {} } } });
 
-    IRFunction mainFunction{};
+    ir::Function mainFunction{};
     mainFunction.name = "main";
-    const ValueId leftValue{ pushValue(mainFunction, DataType::Int64, IRConstant{ int64_t(8) }) };
-    const ValueId rightValue{ pushValue(mainFunction, DataType::Int64, IRConstant{ int64_t(2) }) };
+    const ValueId leftValue{ pushValue(mainFunction, DataType::Int64, ir::Constant{ int64_t(8) }) };
+    const ValueId rightValue{ pushValue(mainFunction, DataType::Int64, ir::Constant{ int64_t(2) }) };
     const ValueId copiedValue{ pushValue(mainFunction, DataType::Int64) };
     const ValueId subValue{ pushValue(mainFunction, DataType::Int64) };
     const ValueId mulValue{ pushValue(mainFunction, DataType::Int64) };
@@ -58,28 +59,28 @@ static IRModule makeManualModule()
     const ValueId notValue{ pushValue(mainFunction, DataType::Int64) };
     const ValueId cmpValue{ pushValue(mainFunction, DataType::Bool) };
 
-    IRBlock entryBlock{ "entry", BlockId{ 0 }, {} };
-    entryBlock.instrs.push_back(IRInstr{ IROp::Copy, { leftValue }, copiedValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Sub, { copiedValue, rightValue }, subValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Mul, { subValue, rightValue }, mulValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Div, { mulValue, rightValue }, divValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Mod, { divValue, rightValue }, modValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::And, { modValue, rightValue }, andValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Or, { andValue, rightValue }, orValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Xor, { orValue, rightValue }, xorValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Shl, { xorValue, rightValue }, shlValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Shr, { shlValue, rightValue }, shrValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Neg, { shrValue }, negValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Not, { negValue }, notValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Cmp, { notValue, rightValue }, cmpValue, {}, {}, {}, CmpKind::Ne, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::BrTrue, { cmpValue }, {}, BlockId{ 1 }, BlockId{ 2 }, {}, {}, {} });
+    ir::Block entryBlock{ "entry", BlockId{ 0 }, {} };
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Copy, { leftValue }, copiedValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Sub, { copiedValue, rightValue }, subValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Mul, { subValue, rightValue }, mulValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Div, { mulValue, rightValue }, divValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Mod, { divValue, rightValue }, modValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::And, { modValue, rightValue }, andValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Or, { andValue, rightValue }, orValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Xor, { orValue, rightValue }, xorValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Shl, { xorValue, rightValue }, shlValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Shr, { shlValue, rightValue }, shrValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Neg, { shrValue }, negValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Not, { negValue }, notValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Cmp, { notValue, rightValue }, cmpValue, {}, {}, {}, CmpKind::Ne, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::BrTrue, { cmpValue }, {}, BlockId{ 1 }, BlockId{ 2 }, {}, {}, {} });
 
-    IRBlock thenBlock{ "then", BlockId{ 1 }, {} };
-    thenBlock.instrs.push_back(IRInstr{ IROp::Call, {}, {}, {}, {}, std::string{ "callee" }, {}, {} });
-    thenBlock.instrs.push_back(IRInstr{ IROp::Jmp, {}, {}, BlockId{ 2 }, {}, {}, {}, {} });
+    ir::Block thenBlock{ "then", BlockId{ 1 }, {} };
+    thenBlock.instrs.push_back(ir::Instr{ ir::Op::Call, {}, {}, {}, {}, std::string{ "callee" }, {}, {} });
+    thenBlock.instrs.push_back(ir::Instr{ ir::Op::Jmp, {}, {}, BlockId{ 2 }, {}, {}, {}, {} });
 
-    IRBlock exitBlock{ "exit", BlockId{ 2 }, {} };
-    exitBlock.instrs.push_back(IRInstr{ IROp::Ret, { notValue }, {}, {}, {}, {}, {}, {} });
+    ir::Block exitBlock{ "exit", BlockId{ 2 }, {} };
+    exitBlock.instrs.push_back(ir::Instr{ ir::Op::Ret, { notValue }, {}, {}, {}, {}, {}, {} });
 
     mainFunction.blocks.push_back(std::move(entryBlock));
     mainFunction.blocks.push_back(std::move(thenBlock));
@@ -348,7 +349,7 @@ TEST(Simulator, MaxStepsExceeded)
 TEST(Simulator, ManualIrCoversArithmeticCallsAndTrace)
 {
     // Given
-    const IRModule module = makeManualModule();
+    const ir::Module module = makeManualModule();
     Simulator simulator(module);
 
     // When
@@ -359,30 +360,30 @@ TEST(Simulator, ManualIrCoversArithmeticCallsAndTrace)
     ASSERT_TRUE(result->has_value());
     EXPECT_EQ(std::get<int64_t>(**result), -1);
 
-    std::ostringstream traceStream{};
-    simulator.printTrace(traceStream);
-    const std::string trace = traceStream.str();
-    EXPECT_NE(trace.find("fn=main"), std::string::npos);
-    EXPECT_NE(trace.find("fn=callee"), std::string::npos);
-    EXPECT_NE(trace.find("return value: -1"), std::string::npos);
+    const auto trace{ simulator.trace() };
+    const auto visits{ [&trace](std::string_view name) {
+        return std::ranges::any_of(trace, [name](const TraceStep& entry) { return entry.function == name; });
+    } };
+    EXPECT_TRUE(visits("main"));
+    EXPECT_TRUE(visits("callee"));
 }
 
 TEST(Simulator, TypeMismatchWhenReturningUnsetValue)
 {
     // Given
-    IRModule module{};
+    ir::Module module{};
     module.name = "mismatch";
 
-    IRFunction function{};
+    ir::Function function{};
     function.name = "main";
     const ValueId missingValue{ pushValue(function, DataType::Int64) };
     const ValueId outputValue{ pushValue(function, DataType::Int64) };
     function.blocks.push_back(
-        IRBlock{ "entry",
+        ir::Block{ "entry",
                  BlockId{ 0 },
                  {
-                     IRInstr{ IROp::Copy, { missingValue }, outputValue, {}, {}, {}, {}, {} },
-                     IRInstr{ IROp::Ret, { outputValue }, {}, {}, {}, {}, {}, {} },
+                     ir::Instr{ ir::Op::Copy, { missingValue }, outputValue, {}, {}, {}, {}, {} },
+                     ir::Instr{ ir::Op::Ret, { outputValue }, {}, {}, {}, {}, {}, {} },
                  } });
     module.functions.push_back(std::move(function));
 
@@ -399,12 +400,12 @@ TEST(Simulator, TypeMismatchWhenReturningUnsetValue)
 TEST(Simulator, UnreachableInstructionOnMissingTargetBlock)
 {
     // Given
-    IRModule module{};
+    ir::Module module{};
     module.name = "unreachable";
 
-    IRFunction function{};
+    ir::Function function{};
     function.name = "main";
-    function.blocks.push_back(IRBlock{ "entry", BlockId{ 0 }, { IRInstr{ IROp::Jmp, {}, {}, BlockId{ 99 }, {}, {}, {}, {} } } });
+    function.blocks.push_back(ir::Block{ "entry", BlockId{ 0 }, { ir::Instr{ ir::Op::Jmp, {}, {}, BlockId{ 99 }, {}, {}, {}, {} } } });
     module.functions.push_back(std::move(function));
 
     Simulator simulator(module);
@@ -420,12 +421,12 @@ TEST(Simulator, UnreachableInstructionOnMissingTargetBlock)
 TEST(Simulator, StackOverflowWhenDepthLimitIsTooSmall)
 {
     // Given
-    IRModule module{};
+    ir::Module module{};
     module.name = "stack";
 
-    IRFunction function{};
+    ir::Function function{};
     function.name = "main";
-    function.blocks.push_back(IRBlock{ "entry", BlockId{ 0 }, { IRInstr{ IROp::Ret, {}, {}, {}, {}, {}, {}, {} } } });
+    function.blocks.push_back(ir::Block{ "entry", BlockId{ 0 }, { ir::Instr{ ir::Op::Ret, {}, {}, {}, {}, {}, {}, {} } } });
     module.functions.push_back(std::move(function));
 
     Simulator simulator(module, Simulator::kDefaultMaxSteps, 0);
@@ -441,7 +442,7 @@ TEST(Simulator, StackOverflowWhenDepthLimitIsTooSmall)
 TEST(Simulator, StepAdvancesAfterLargeRewind)
 {
     // Given
-    const IRModule module = makeManualModule();
+    const ir::Module module = makeManualModule();
     Simulator simulator(module);
 
     ASSERT_TRUE(simulator.run("main").has_value());

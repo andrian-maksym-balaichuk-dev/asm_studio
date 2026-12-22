@@ -1,15 +1,8 @@
-#include <asmstudio/dsl/Program.hpp>
-#include <asmstudio/dsl/Variable.hpp>
-#include <asmstudio/analysis/Explain.hpp>
-#include <asmstudio/transforms/Optimizer.hpp>
-#include <asmstudio/analysis/CfgDot.hpp>
+#include <asmstudio/dsl/Program.h>
+#include <asmstudio/dsl/Variable.h>
 
-#include <fstream>
 #include <gtest/gtest.h>
-#include <sstream>
-#include <stdexcept>
 #include <string>
-#include <utility>
 
 using namespace asmstudio;
 
@@ -62,275 +55,37 @@ TEST(Program, CreateMultipleFunctions)
     EXPECT_EQ(program.functions().size(), 3u);
 }
 
-TEST(Program, BuildEmptyProgramEmitsWarning)
+TEST(Program, BuildEmptyProgramFails)
 {
-    // Given
-    Program program("prog");
+    const Program program("prog");
 
-    // When
-    program.build();
+    const auto module{ program.build() };
 
-    // Then
-    EXPECT_FALSE(program.diagnostics().hasErrors());
-    EXPECT_FALSE(program.diagnostics().empty()); // warning for no functions
+    ASSERT_FALSE(module.has_value());
+    EXPECT_TRUE(module.error().hasErrors());
 }
 
-TEST(Program, BuildWithFunctionNoDiagnostics)
+TEST(Program, BuildReturnsOneIrFunctionPerFunction)
 {
-    // Given
     Program program("prog");
-    program.createFunction("main");
+    program.createFunction("helper").ret();
+    program.createFunction("main").ret();
 
-    // When
-    program.build();
+    const auto module{ program.build() };
 
-    // Then
-    EXPECT_TRUE(program.diagnostics().empty());
+    ASSERT_TRUE(module.has_value());
+    EXPECT_EQ(module->name, "prog");
+    EXPECT_EQ(module->functions.size(), 2u);
+    EXPECT_NE(module->findFunction("main"), nullptr);
 }
 
-TEST(Program, IrModuleThrowsBeforeBuild)
+TEST(Program, BuildCanBeRepeated)
 {
-    // Given / When
     Program program("prog");
+    program.createFunction("main").ret();
 
-    // Then
-    EXPECT_THROW(static_cast<void>(program.irModule()), std::runtime_error);
-}
-
-TEST(Program, HasIrAfterBuild)
-{
-    // Given
-    Program program("prog");
-    auto& function = program.createFunction("main");
-    function.ret();
-
-    // When
-    program.build();
-
-    // Then
-    EXPECT_TRUE(program.hasIR());
-}
-
-TEST(Program, OptimizeBuildsPipelineAndKeepsIrAccessible)
-{
-    // Given
-    Program program("prog");
-    auto& function = program.createFunction("main");
-    auto& value = function.createInt("value", 0);
-    function.assign(value, expr(int64_t(4)));
-    function.ret(expr(value));
-    program.build();
-
-    // When
-    program.optimize(OptimizationLevel::Aggressive);
-
-    // Then
-    EXPECT_FALSE(program.irModule().functions.empty());
-}
-
-TEST(Program, VisualizeWritesDotFile)
-{
-    // Given
-    Program program("prog");
-    auto& function = program.createFunction("main");
-    function.ret();
-    program.build();
-
-    const std::string outputPath{ "/tmp/asmstudio_program_visualize.dot" };
-
-    // When
-    program.visualize(outputPath);
-
-    // Then
-    std::ifstream inputStream(outputPath);
-    ASSERT_TRUE(inputStream.good());
-    const std::string dotContents((std::istreambuf_iterator<char>(inputStream)), std::istreambuf_iterator<char>());
-    EXPECT_NE(dotContents.find("digraph"), std::string::npos);
-    EXPECT_NE(dotContents.find("main"), std::string::npos);
-}
-
-TEST(Program, SimulateAndExplainDoNotThrowAfterBuild)
-{
-    // Given
-    Program program("prog");
-    auto& function = program.createFunction("main");
-    function.ret(expr(int64_t(7)));
-    program.build();
-
-    // When
-    testing::internal::CaptureStdout();
-    program.simulate("main");
-    const std::string simulationOutput{ testing::internal::GetCapturedStdout() };
-
-    testing::internal::CaptureStdout();
-    program.explain("main");
-    const std::string explainOutput{ testing::internal::GetCapturedStdout() };
-
-    // Then
-    EXPECT_NE(simulationOutput.find("Return value"), std::string::npos);
-    EXPECT_NE(explainOutput.find("Function 'main'"), std::string::npos);
-}
-
-TEST(Program, ShowAssemblyAndShowControlFlowPrintOutput)
-{
-    // Given
-    Program program("prog");
-    auto& function = program.createFunction("main");
-    function.ret();
-    program.build();
-
-    // When
-    testing::internal::CaptureStdout();
-    program.showAssembly();
-    const std::string assemblyOutput{ testing::internal::GetCapturedStdout() };
-
-    testing::internal::CaptureStdout();
-    program.showControlFlow();
-    const std::string dotOutput{ testing::internal::GetCapturedStdout() };
-
-    // Then
-    EXPECT_NE(assemblyOutput.find("Pseudo-Assembly"), std::string::npos);
-    EXPECT_NE(dotOutput.find("digraph"), std::string::npos);
-}
-
-TEST(Program, NotBuiltOperationsPrintHelpfulMessages)
-{
-    // Given
-    Program program("prog");
-
-    // When
-    testing::internal::CaptureStdout();
-    program.optimize();
-    program.showIR();
-    program.showAssembly();
-    program.showControlFlow();
-    program.simulate();
-    program.explain("main");
-    program.visualize("/tmp/unused.dot");
-    const std::string output{ testing::internal::GetCapturedStdout() };
-
-    // Then
-    EXPECT_NE(output.find("[OPT] Call build() before optimize()."), std::string::npos);
-    EXPECT_NE(output.find("[IR] Not built"), std::string::npos);
-    EXPECT_NE(output.find("[ASM] Not built"), std::string::npos);
-    EXPECT_NE(output.find("[CFG] Not built"), std::string::npos);
-    EXPECT_NE(output.find("[SIM] Not built"), std::string::npos);
-    EXPECT_NE(output.find("[EXPLAIN] Not built"), std::string::npos);
-    EXPECT_NE(output.find("[VIZ] Not built"), std::string::npos);
-}
-
-TEST(Program, ShowIrPrintsDetailedInstructionFields)
-{
-    // Given
-    Program program("prog");
-    auto& helperFunction = program.createFunction("helper");
-    helperFunction.ret(expr(int64_t(2)));
-
-    auto& mainFunction = program.createFunction("main");
-    auto& value = mainFunction.createInt("value", 0);
-    mainFunction.assign(value, expr(int64_t(4)));
-    mainFunction.ifElse(
-        value > int64_t(0), [&] { mainFunction.call("helper", { expr(int64_t(1)) }); },
-        [&] { mainFunction.assign(value, expr(int64_t(0))); });
-    mainFunction.ret(expr(value));
-    program.build();
-
-    // When
-    testing::internal::CaptureStdout();
-    program.showIR();
-    const std::string output{ testing::internal::GetCapturedStdout() };
-
-    // Then
-    EXPECT_NE(output.find("=== IR: prog ==="), std::string::npos);
-    EXPECT_NE(output.find("fn main:"), std::string::npos);
-    EXPECT_NE(output.find("const 4"), std::string::npos);
-    EXPECT_NE(output.find("cmp.gt"), std::string::npos);
-    EXPECT_NE(output.find("-> blk_"), std::string::npos);
-    EXPECT_NE(output.find("else blk_"), std::string::npos);
-}
-
-TEST(Program, SimulateVoidReturnAndUnknownFunctionPrintOutput)
-{
-    // Given
-    Program program("prog");
-    auto& function = program.createFunction("main");
-    function.ret();
-    program.build();
-
-    // When
-    testing::internal::CaptureStdout();
-    program.simulate("main");
-    const std::string voidOutput{ testing::internal::GetCapturedStdout() };
-
-    testing::internal::CaptureStdout();
-    program.simulate("missing");
-    const std::string errorOutput{ testing::internal::GetCapturedStdout() };
-
-    // Then
-    EXPECT_NE(voidOutput.find("Return value: void"), std::string::npos);
-    EXPECT_NE(errorOutput.find("Error: unknown function"), std::string::npos);
-}
-
-TEST(Program, ExplainMissingFunctionPrintsMessage)
-{
-    // Given
-    Program program("prog");
-    auto& function = program.createFunction("main");
-    function.ret();
-    program.build();
-
-    // When
-    testing::internal::CaptureStdout();
-    program.explain("missing");
-    const std::string output{ testing::internal::GetCapturedStdout() };
-
-    // Then
-    EXPECT_NE(output.find("Function 'missing' not found"), std::string::npos);
-}
-
-TEST(Program, VisualizeInvalidPathPrintsError)
-{
-    // Given
-    Program program("prog");
-    auto& function = program.createFunction("main");
-    function.ret();
-    program.build();
-
-    // When
-    testing::internal::CaptureStdout();
-    program.visualize("/tmp/asmstudio_missing_dir/output.dot");
-    const std::string output{ testing::internal::GetCapturedStdout() };
-
-    // Then
-    EXPECT_NE(output.find("Cannot open"), std::string::npos);
-}
-
-TEST(Program, OutputCanBeRedirectedToCustomStream)
-{
-    // Given
-    std::ostringstream outputStream{};
-    Program program("prog", outputStream);
-
-    auto& function = program.createFunction("main");
-    function.ret();
-    program.build();
-
-    // When
-    program.showAssembly();
-
-    // Then
-    EXPECT_NE(outputStream.str().find("Pseudo-Assembly"), std::string::npos);
-
-    // Given
-    std::ostringstream replacementStream{};
-
-    // When
-    program.setOutput(replacementStream);
-    program.showControlFlow();
-
-    // Then
-    EXPECT_EQ(&program.output(), &replacementStream);
-    EXPECT_NE(replacementStream.str().find("Control-Flow Graph"), std::string::npos);
+    EXPECT_TRUE(program.build().has_value());
+    EXPECT_TRUE(program.build().has_value());
 }
 
 TEST(Function, NameRoundtrip)
@@ -387,14 +142,4 @@ TEST(Variable, BasicProperties)
     EXPECT_EQ(v.name(), "x");
     EXPECT_EQ(v.type(), DataType::Int32);
     EXPECT_EQ(std::get<int64_t>(v.initVariant()), -7);
-}
-
-TEST(Program, DiagnosticsConstAccessorMatchesMutableAccessor)
-{
-    Program program("prog");
-    program.build();
-
-    const Program& constProgram = program;
-    EXPECT_FALSE(constProgram.diagnostics().empty());
-    EXPECT_EQ(constProgram.diagnostics().all().size(), program.diagnostics().all().size());
 }

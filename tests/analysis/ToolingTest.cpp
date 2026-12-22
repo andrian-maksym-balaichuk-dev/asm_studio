@@ -1,11 +1,11 @@
-#include <asmstudio/dsl/Expr.hpp>
-#include <asmstudio/dsl/Function.hpp>
-#include <asmstudio/codegen/Arm64Emitter.hpp>
-#include <asmstudio/codegen/PseudoEmitter.hpp>
-#include <asmstudio/support/Diagnostic.hpp>
-#include <asmstudio/analysis/Explain.hpp>
-#include <asmstudio/ir/Lowering.hpp>
-#include <asmstudio/analysis/CfgDot.hpp>
+#include <asmstudio/dsl/Expr.h>
+#include <asmstudio/dsl/Function.h>
+#include <asmstudio/emit/Arm64Emitter.h>
+#include <asmstudio/emit/PseudoEmitter.h>
+#include <asmstudio/support/Diagnostic.h>
+#include <asmstudio/analysis/Explain.h>
+#include <asmstudio/dsl/Lowering.h>
+#include <asmstudio/analysis/CfgDot.h>
 
 #include <gtest/gtest.h>
 
@@ -13,7 +13,7 @@ using namespace asmstudio;
 
 namespace
 {
-IRModule buildModule(std::string_view moduleName, auto&& setup)
+ir::Module buildModule(std::string_view moduleName, auto&& setup)
 {
     auto function = std::make_unique<Function>("main");
     setup(*function);
@@ -25,16 +25,16 @@ IRModule buildModule(std::string_view moduleName, auto&& setup)
     return lower(moduleName, functions, diagnostics);
 }
 
-ValueId appendValue(IRFunction& function, DataType dataType, std::optional<IRConstant> constant = std::nullopt)
+ValueId appendValue(ir::Function& function, DataType dataType, std::optional<ir::Constant> constant = std::nullopt)
 {
     const ValueId valueId{ static_cast<std::uint32_t>(function.values.size()) };
-    function.values.push_back(IRValue{ dataType, std::move(constant) });
+    function.values.push_back(ir::Value{ dataType, std::move(constant) });
     return valueId;
 }
 
-IRFunction makeManualToolingFunction()
+ir::Function makeManualToolingFunction()
 {
-    IRFunction function{};
+    ir::Function function{};
     function.name = "manual";
 
     const ValueId boolValue{ appendValue(function, DataType::Bool) };
@@ -46,24 +46,24 @@ IRFunction makeManualToolingFunction()
     const ValueId copyValue{ appendValue(function, DataType::Int64) };
     const ValueId mathValue{ appendValue(function, DataType::Int64) };
 
-    IRBlock entryBlock{ "entry \"quoted\"", BlockId{ 0 }, {} };
-    entryBlock.instrs.push_back(IRInstr{ IROp::Const, {}, boolValue, {}, {}, {}, {}, IRConstant{ true } });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Const, {}, intValue, {}, {}, {}, {}, IRConstant{ int64_t(7) } });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Const, {}, uintValue, {}, {}, {}, {}, IRConstant{ uint64_t(9) } });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Const, {}, floatValue, {}, {}, {}, {}, IRConstant{ 1.5 } });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Copy, { intValue }, copyValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Add, { intValue, copyValue }, mathValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Cmp, { intValue, copyValue }, cmpValue, {}, {}, {}, CmpKind::Eq, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Call, { intValue }, callValue, {}, {}, std::string{ "helper" }, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Load, { intValue }, copyValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Store, { intValue, copyValue }, {}, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::BrTrue, { boolValue }, {}, BlockId{ 1 }, BlockId{ 2 }, {}, {}, {} });
+    ir::Block entryBlock{ "entry \"quoted\"", BlockId{ 0 }, {} };
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Const, {}, boolValue, {}, {}, {}, {}, ir::Constant{ true } });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Const, {}, intValue, {}, {}, {}, {}, ir::Constant{ int64_t(7) } });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Const, {}, uintValue, {}, {}, {}, {}, ir::Constant{ uint64_t(9) } });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Const, {}, floatValue, {}, {}, {}, {}, ir::Constant{ 1.5 } });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Copy, { intValue }, copyValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Add, { intValue, copyValue }, mathValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Cmp, { intValue, copyValue }, cmpValue, {}, {}, {}, CmpKind::Eq, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Call, { intValue }, callValue, {}, {}, std::string{ "helper" }, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Load, { intValue }, copyValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Store, { intValue, copyValue }, {}, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::BrTrue, { boolValue }, {}, BlockId{ 1 }, BlockId{ 2 }, {}, {}, {} });
 
-    IRBlock thenBlock{ "then", BlockId{ 1 }, {} };
-    thenBlock.instrs.push_back(IRInstr{ IROp::Jmp, {}, {}, BlockId{ 0 }, {}, {}, {}, {} });
+    ir::Block thenBlock{ "then", BlockId{ 1 }, {} };
+    thenBlock.instrs.push_back(ir::Instr{ ir::Op::Jmp, {}, {}, BlockId{ 0 }, {}, {}, {}, {} });
 
-    IRBlock elseBlock{ "else", BlockId{ 2 }, {} };
-    elseBlock.instrs.push_back(IRInstr{ IROp::Ret, { callValue }, {}, {}, {}, {}, {}, {} });
+    ir::Block elseBlock{ "else", BlockId{ 2 }, {} };
+    elseBlock.instrs.push_back(ir::Instr{ ir::Op::Ret, { callValue }, {}, {}, {}, {}, {}, {} });
 
     function.blocks.push_back(std::move(entryBlock));
     function.blocks.push_back(std::move(thenBlock));
@@ -79,7 +79,7 @@ IRFunction makeManualToolingFunction()
 TEST(Tooling, PseudoEmitterPrintsInstructions)
 {
     // Given
-    const IRModule module = buildModule("pseudo", [](Function& function) {
+    const ir::Module module = buildModule("pseudo", [](Function& function) {
         Variable& value = function.createInt("value", 0);
         function.assign(value, expr(int64_t(42)));
         function.ret(expr(value));
@@ -96,7 +96,7 @@ TEST(Tooling, PseudoEmitterPrintsInstructions)
 
 TEST(Tooling, ExplainDescribesFunctionAndModule)
 {
-    const IRModule module = buildModule("explained", [](Function& function) {
+    const ir::Module module = buildModule("explained", [](Function& function) {
         Variable& value = function.createInt("value", 0);
         function.assign(value, expr(int64_t(7)));
         function.ret(expr(value));
@@ -112,7 +112,7 @@ TEST(Tooling, ExplainDescribesFunctionAndModule)
 
 TEST(Tooling, CfgDotIncludesBlocksAndEdges)
 {
-    const IRModule module = buildModule("cfg", [](Function& function) {
+    const ir::Module module = buildModule("cfg", [](Function& function) {
         Variable& index = function.createInt("i", 0);
         function.whileLoop(index < int64_t(2), [&] { function.assign(index, add(expr(index), expr(int64_t(1)))); });
         function.ret();
@@ -128,7 +128,7 @@ TEST(Tooling, CfgDotIncludesBlocksAndEdges)
 
 TEST(Tooling, Arm64EmitterGeneratesAssemblyText)
 {
-    const IRModule module = buildModule("arm64", [](Function& function) {
+    const ir::Module module = buildModule("arm64", [](Function& function) {
         Variable& leftValue = function.createInt("lhs", 0);
         Variable& rightValue = function.createInt("rhs", 0);
         function.assign(leftValue, expr(int64_t(2)));
@@ -148,7 +148,7 @@ TEST(Tooling, Arm64EmitterGeneratesAssemblyText)
 
 TEST(Tooling, PseudoEmitterFormatsMetadataAndControlFlow)
 {
-    const IRFunction function = makeManualToolingFunction();
+    const ir::Function function = makeManualToolingFunction();
 
     const std::string assembly = emitPseudoAsm(function);
     EXPECT_NE(assembly.find("const true"), std::string::npos);
@@ -163,13 +163,13 @@ TEST(Tooling, PseudoEmitterFormatsMetadataAndControlFlow)
 TEST(Tooling, ExplainCountsControlFlowAndInstructionKinds)
 {
     // Given
-    IRModule module{};
+    ir::Module module{};
     module.name = "manual_mod";
     module.functions.push_back(makeManualToolingFunction());
 
-    IRFunction linearFunction{};
+    ir::Function linearFunction{};
     linearFunction.name = "linear";
-    linearFunction.blocks.push_back(IRBlock{ "entry", BlockId{ 0 }, {} });
+    linearFunction.blocks.push_back(ir::Block{ "entry", BlockId{ 0 }, {} });
     module.functions.push_back(linearFunction);
 
     // When
@@ -195,7 +195,7 @@ TEST(Tooling, ExplainCountsControlFlowAndInstructionKinds)
 
 TEST(Tooling, CfgDotEscapesQuotedLabelsAndEdges)
 {
-    const IRFunction function = makeManualToolingFunction();
+    const ir::Function function = makeManualToolingFunction();
 
     const std::string dot = toDot(function);
     EXPECT_NE(dot.find("entry \\\"quoted\\\""), std::string::npos);
@@ -207,7 +207,7 @@ TEST(Tooling, CfgDotEscapesQuotedLabelsAndEdges)
 TEST(Tooling, Arm64EmitterCoversMajorOpcodesAndPlatforms)
 {
     // Given
-    IRFunction function{};
+    ir::Function function{};
     function.name = "arm64_manual";
 
     const ValueId boolValue{ appendValue(function, DataType::Bool) };
@@ -229,34 +229,34 @@ TEST(Tooling, Arm64EmitterCoversMajorOpcodesAndPlatforms)
     const ValueId cmpValue{ appendValue(function, DataType::Bool) };
     const ValueId callValue{ appendValue(function, DataType::Int64) };
 
-    IRBlock entryBlock{ "entry", BlockId{ 0 }, {} };
-    entryBlock.instrs.push_back(IRInstr{ IROp::Const, {}, boolValue, {}, {}, {}, {}, IRConstant{ false } });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Const, {}, leftValue, {}, {}, {}, {}, IRConstant{ int64_t(5) } });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Const, {}, rightValue, {}, {}, {}, {}, IRConstant{ int64_t(3) } });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Copy, { leftValue }, copyValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Add, { leftValue, rightValue }, addValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Sub, { leftValue, rightValue }, subValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::And, { leftValue, rightValue }, andValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Or, { leftValue, rightValue }, orValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Xor, { leftValue, rightValue }, xorValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Shl, { leftValue, rightValue }, shlValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Shr, { leftValue, rightValue }, shrValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Mul, { leftValue, rightValue }, mulValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Div, { leftValue, rightValue }, divValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Mod, { leftValue, rightValue }, modValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Neg, { leftValue }, negValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Not, { rightValue }, notValue, {}, {}, {}, {}, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::Cmp, { leftValue, rightValue }, cmpValue, {}, {}, {}, CmpKind::Le, {} });
-    entryBlock.instrs.push_back(IRInstr{ IROp::BrTrue, { boolValue }, {}, BlockId{ 1 }, BlockId{ 2 }, {}, {}, {} });
+    ir::Block entryBlock{ "entry", BlockId{ 0 }, {} };
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Const, {}, boolValue, {}, {}, {}, {}, ir::Constant{ false } });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Const, {}, leftValue, {}, {}, {}, {}, ir::Constant{ int64_t(5) } });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Const, {}, rightValue, {}, {}, {}, {}, ir::Constant{ int64_t(3) } });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Copy, { leftValue }, copyValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Add, { leftValue, rightValue }, addValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Sub, { leftValue, rightValue }, subValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::And, { leftValue, rightValue }, andValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Or, { leftValue, rightValue }, orValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Xor, { leftValue, rightValue }, xorValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Shl, { leftValue, rightValue }, shlValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Shr, { leftValue, rightValue }, shrValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Mul, { leftValue, rightValue }, mulValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Div, { leftValue, rightValue }, divValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Mod, { leftValue, rightValue }, modValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Neg, { leftValue }, negValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Not, { rightValue }, notValue, {}, {}, {}, {}, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::Cmp, { leftValue, rightValue }, cmpValue, {}, {}, {}, CmpKind::Le, {} });
+    entryBlock.instrs.push_back(ir::Instr{ ir::Op::BrTrue, { boolValue }, {}, BlockId{ 1 }, BlockId{ 2 }, {}, {}, {} });
 
-    IRBlock thenBlock{ "then", BlockId{ 1 }, {} };
-    thenBlock.instrs.push_back(IRInstr{ IROp::Call, { leftValue }, callValue, {}, {}, std::string{ "callee" }, {}, {} });
-    thenBlock.instrs.push_back(IRInstr{ IROp::Jmp, {}, {}, BlockId{ 0 }, {}, {}, {}, {} });
+    ir::Block thenBlock{ "then", BlockId{ 1 }, {} };
+    thenBlock.instrs.push_back(ir::Instr{ ir::Op::Call, { leftValue }, callValue, {}, {}, std::string{ "callee" }, {}, {} });
+    thenBlock.instrs.push_back(ir::Instr{ ir::Op::Jmp, {}, {}, BlockId{ 0 }, {}, {}, {}, {} });
 
-    IRBlock elseBlock{ "else", BlockId{ 2 }, {} };
-    elseBlock.instrs.push_back(IRInstr{ IROp::Load, { leftValue }, copyValue, {}, {}, {}, {}, {} });
-    elseBlock.instrs.push_back(IRInstr{ IROp::Store, { leftValue, copyValue }, {}, {}, {}, {}, {}, {} });
-    elseBlock.instrs.push_back(IRInstr{ IROp::Ret, { callValue }, {}, {}, {}, {}, {}, {} });
+    ir::Block elseBlock{ "else", BlockId{ 2 }, {} };
+    elseBlock.instrs.push_back(ir::Instr{ ir::Op::Load, { leftValue }, copyValue, {}, {}, {}, {}, {} });
+    elseBlock.instrs.push_back(ir::Instr{ ir::Op::Store, { leftValue, copyValue }, {}, {}, {}, {}, {}, {} });
+    elseBlock.instrs.push_back(ir::Instr{ ir::Op::Ret, { callValue }, {}, {}, {}, {}, {}, {} });
 
     function.blocks.push_back(std::move(entryBlock));
     function.blocks.push_back(std::move(thenBlock));

@@ -1,6 +1,4 @@
-#include <asmstudio/analysis/Explain.hpp>
-
-#include <asmstudio/support/Compat.hpp>
+#include <asmstudio/analysis/Explain.h>
 
 #include <sstream>
 
@@ -8,7 +6,7 @@ namespace asmstudio
 {
 namespace
 {
-[[nodiscard]] std::size_t countLoops(const IRFunction& function) noexcept
+[[nodiscard]] std::size_t countLoops(const ir::Function& function) noexcept
 {
     // A back-edge (jump to a block with an equal or smaller index) indicates a loop.
     std::size_t loopCount{ 0 };
@@ -25,14 +23,14 @@ namespace
     return loopCount;
 }
 
-[[nodiscard]] std::size_t countBranches(const IRFunction& function) noexcept
+[[nodiscard]] std::size_t countBranches(const ir::Function& function) noexcept
 {
     std::size_t branchCount{ 0 };
     for (const auto& block : function.blocks)
     {
         for (const auto& instruction : block.instrs)
         {
-            if (instruction.op == IROp::BrTrue)
+            if (instruction.op == ir::Op::BrTrue)
             {
                 ++branchCount;
             }
@@ -41,13 +39,13 @@ namespace
     return branchCount;
 }
 
-[[nodiscard]] bool hasReturnInstruction(const IRFunction& function) noexcept
+[[nodiscard]] bool hasReturnInstruction(const ir::Function& function) noexcept
 {
     for (const auto& block : function.blocks)
     {
         for (const auto& instruction : block.instrs)
         {
-            if (instruction.isTerminator() && instruction.op == IROp::Ret)
+            if (instruction.isTerminator() && instruction.op == ir::Op::Ret)
             {
                 return true;
             }
@@ -56,13 +54,13 @@ namespace
     return false;
 }
 
-[[nodiscard]] bool returnsValue(const IRFunction& function) noexcept
+[[nodiscard]] bool returnsValue(const ir::Function& function) noexcept
 {
     for (const auto& block : function.blocks)
     {
         for (const auto& instruction : block.instrs)
         {
-            if (instruction.op == IROp::Ret && !instruction.inputs.empty())
+            if (instruction.op == ir::Op::Ret && !instruction.inputs.empty())
             {
                 return true;
             }
@@ -80,7 +78,7 @@ struct InstructionCounts
     std::size_t memoryStores{ 0 };
 };
 
-[[nodiscard]] InstructionCounts countInstructionTypes(const IRFunction& function) noexcept
+[[nodiscard]] InstructionCounts countInstructionTypes(const ir::Function& function) noexcept
 {
     InstructionCounts counts{};
     for (const auto& block : function.blocks)
@@ -95,10 +93,10 @@ struct InstructionCounts
 
             switch (instruction.op)
             {
-            case IROp::Cmp: ++counts.comparisons; break;
-            case IROp::Call: ++counts.calls; break;
-            case IROp::Load: ++counts.memoryLoads; break;
-            case IROp::Store: ++counts.memoryStores; break;
+            case ir::Op::Cmp: ++counts.comparisons; break;
+            case ir::Op::Call: ++counts.calls; break;
+            case ir::Op::Load: ++counts.memoryLoads; break;
+            case ir::Op::Store: ++counts.memoryStores; break;
             default: break;
             }
         }
@@ -108,7 +106,7 @@ struct InstructionCounts
 
 } // namespace
 
-std::string explain(const IRFunction& function)
+std::string explain(const ir::Function& function)
 {
     std::ostringstream output{};
     output << "Function '" << function.name << "':\n";
@@ -168,7 +166,7 @@ std::string explain(const IRFunction& function)
     return output.str();
 }
 
-std::string explain(const IRModule& module)
+std::string explain(const ir::Module& module)
 {
     std::ostringstream output{};
     output << "Module '" << module.name << "' — " << module.functions.size() << " function(s)\n\n";

@@ -1,4 +1,4 @@
-#include <asmstudio/support/Types.hpp>
+#include <asmstudio/support/Types.h>
 
 #include <gtest/gtest.h>
 

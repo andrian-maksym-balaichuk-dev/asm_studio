@@ -1,4 +1,4 @@
-#include <asmstudio/analysis/CfgDot.hpp>
+#include <asmstudio/analysis/CfgDot.h>
 
 #include <sstream>
 #include <string>
@@ -31,7 +31,7 @@ namespace
     return escaped;
 }
 
-[[nodiscard]] std::string buildBlockLabel(const IRBlock& block)
+[[nodiscard]] std::string buildBlockLabel(const ir::Block& block)
 {
     std::ostringstream labelStream{};
     labelStream << block.name << "\\l";
@@ -47,7 +47,7 @@ namespace
     return escapeDotLabel(labelStream.str());
 }
 
-void emitFunctionSubgraph(std::ostringstream& outputStream, const IRFunction& function)
+void emitFunctionSubgraph(std::ostringstream& outputStream, const ir::Function& function)
 {
     outputStream << "  subgraph cluster_" << function.name << " {\n";
     outputStream << "    label=\"" << function.name << "\";\n";
@@ -69,7 +69,7 @@ void emitFunctionSubgraph(std::ostringstream& outputStream, const IRFunction& fu
             if (instruction.trueTarget)
             {
                 const std::string destNodeId{ blockNodeId(function.name, *instruction.trueTarget) };
-                const std::string edgeLabel{ (instruction.op == IROp::BrTrue) ? "T" : "" };
+                const std::string edgeLabel{ (instruction.op == ir::Op::BrTrue) ? "T" : "" };
                 outputStream << "    \"" << sourceNodeId << "\" -> \"" << destNodeId << "\"";
                 if (!edgeLabel.empty())
                 {
@@ -88,7 +88,7 @@ void emitFunctionSubgraph(std::ostringstream& outputStream, const IRFunction& fu
 }
 } // namespace
 
-std::string toDot(const IRFunction& function)
+std::string toDot(const ir::Function& function)
 {
     std::ostringstream outputStream{};
     outputStream << "digraph " << function.name << " {\n";
@@ -98,7 +98,7 @@ std::string toDot(const IRFunction& function)
     return outputStream.str();
 }
 
-std::string toDot(const IRModule& module)
+std::string toDot(const ir::Module& module)
 {
     std::ostringstream outputStream{};
     outputStream << "digraph " << module.name << " {\n";

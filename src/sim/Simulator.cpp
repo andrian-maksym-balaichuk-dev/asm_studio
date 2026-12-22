@@ -1,9 +1,8 @@
-#include <asmstudio/sim/Simulator.hpp>
-
-#include <asmstudio/support/Compat.hpp>
+#include <asmstudio/support/Overloaded.h>
+#include <expected>
+#include <asmstudio/sim/Simulator.h>
 
 #include <cmath>
-#include <iomanip>
 
 namespace asmstudio
 {
@@ -11,7 +10,7 @@ namespace
 {
 struct BinaryOpVisitor
 {
-    IROp opcode;
+    ir::Op opcode;
 
     template <typename LeftType, typename RightType>
     [[nodiscard]] RegValue operator()(LeftType leftArg, RightType rightArg) const noexcept
@@ -22,11 +21,11 @@ struct BinaryOpVisitor
 
         switch (opcode)
         {
-        case IROp::Add: return static_cast<LeftType>(leftValue + rightValue);
-        case IROp::Sub: return static_cast<LeftType>(leftValue - rightValue);
-        case IROp::Mul: return static_cast<LeftType>(leftValue * rightValue);
-        case IROp::Div: return static_cast<LeftType>(leftValue / rightValue); // caller ensures rightValue != 0
-        case IROp::Mod:
+        case ir::Op::Add: return static_cast<LeftType>(leftValue + rightValue);
+        case ir::Op::Sub: return static_cast<LeftType>(leftValue - rightValue);
+        case ir::Op::Mul: return static_cast<LeftType>(leftValue * rightValue);
+        case ir::Op::Div: return static_cast<LeftType>(leftValue / rightValue); // caller ensures rightValue != 0
+        case ir::Op::Mod:
             if constexpr (std::is_integral_v<CommonType>)
             {
                 return static_cast<LeftType>(leftValue % rightValue);
@@ -35,7 +34,7 @@ struct BinaryOpVisitor
             {
                 return static_cast<LeftType>(std::fmod(static_cast<double>(leftValue), static_cast<double>(rightValue)));
             }
-        case IROp::And:
+        case ir::Op::And:
             if constexpr (std::is_integral_v<CommonType>)
             {
                 return static_cast<LeftType>(leftValue & rightValue);
@@ -44,7 +43,7 @@ struct BinaryOpVisitor
             {
                 return leftArg;
             }
-        case IROp::Or:
+        case ir::Op::Or:
             if constexpr (std::is_integral_v<CommonType>)
             {
                 return static_cast<LeftType>(leftValue | rightValue);
@@ -53,7 +52,7 @@ struct BinaryOpVisitor
             {
                 return leftArg;
             }
-        case IROp::Xor:
+        case ir::Op::Xor:
             if constexpr (std::is_integral_v<CommonType>)
             {
                 return static_cast<LeftType>(leftValue ^ rightValue);
@@ -62,7 +61,7 @@ struct BinaryOpVisitor
             {
                 return leftArg;
             }
-        case IROp::Shl:
+        case ir::Op::Shl:
             if constexpr (std::is_integral_v<CommonType>)
             {
                 return static_cast<LeftType>(leftValue << static_cast<int>(rightValue));
@@ -71,7 +70,7 @@ struct BinaryOpVisitor
             {
                 return leftArg;
             }
-        case IROp::Shr:
+        case ir::Op::Shr:
             if constexpr (std::is_integral_v<CommonType>)
             {
                 return static_cast<LeftType>(leftValue >> static_cast<int>(rightValue));
@@ -85,19 +84,19 @@ struct BinaryOpVisitor
     }
 };
 
-[[nodiscard]] RegValue applyBinaryOp(IROp opcode, RegValue leftOperand, RegValue rightOperand) noexcept
+[[nodiscard]] RegValue applyBinaryOp(ir::Op opcode, RegValue leftOperand, RegValue rightOperand) noexcept
 {
     return std::visit(BinaryOpVisitor{ opcode }, leftOperand, rightOperand);
 }
 
-[[nodiscard]] bool isDivisionByZero(IROp opcode, RegValue divisor) noexcept
+[[nodiscard]] bool isDivisionByZero(ir::Op opcode, RegValue divisor) noexcept
 {
-    if (opcode != IROp::Div && opcode != IROp::Mod)
+    if (opcode != ir::Op::Div && opcode != ir::Op::Mod)
     {
         return false;
     }
     return std::visit(
-        compat::Overloaded{
+        Overloaded{
             [](int64_t value) noexcept -> bool { return value == int64_t{ 0 }; },
             [](uint64_t value) noexcept -> bool { return value == uint64_t{ 0 }; },
             [](double) noexcept -> bool { return false; },
@@ -134,10 +133,10 @@ struct CompareVisitor
     return std::visit(CompareVisitor{ kind }, leftOperand, rightOperand);
 }
 
-[[nodiscard]] RegValue irConstantToRegValue(const IRConstant& constant) noexcept
+[[nodiscard]] RegValue irConstantToRegValue(const ir::Constant& constant) noexcept
 {
     return std::visit(
-        compat::Overloaded{
+        Overloaded{
             [](int64_t value) noexcept -> RegValue { return value; },
             [](uint64_t value) noexcept -> RegValue { return value; },
             [](double value) noexcept -> RegValue { return value; },
@@ -148,7 +147,7 @@ struct CompareVisitor
 
 } // namespace
 
-Simulator::Simulator(const IRModule& module, std::size_t maxSteps, std::size_t maxCallDepth)
+Simulator::Simulator(const ir::Module& module, std::size_t maxSteps, std::size_t maxCallDepth)
 : m_module{ module }, m_maxSteps{ maxSteps }, m_maxCallDepth{ maxCallDepth }
 {
     m_functionCache.reserve(m_module.functions.size());
@@ -173,14 +172,14 @@ void Simulator::reset()
     m_stepCount = 0;
 }
 
-compat::Result<std::optional<RegValue>, SimError> Simulator::run(std::string_view functionName)
+std::expected<std::optional<RegValue>, SimError> Simulator::run(std::string_view functionName)
 {
     const FunctionCache* functionCache{ findFunctionCache(functionName) };
     if (!functionCache || !functionCache->function)
     {
-        return compat::makeUnexpected(SimError::UnknownFunction);
+        return std::unexpected(SimError::UnknownFunction);
     }
-    const IRFunction& function{ *functionCache->function };
+    const ir::Function& function{ *functionCache->function };
 
     reset();
     m_done = false;
@@ -199,13 +198,13 @@ compat::Result<std::optional<RegValue>, SimError> Simulator::run(std::string_vie
         auto stepResult{ stepOne() };
         if (!stepResult)
         {
-            return compat::makeUnexpected(stepResult.error());
+            return std::unexpected(stepResult.error());
         }
 
         ++m_stepCount;
         if (m_stepCount > m_maxSteps)
         {
-            return compat::makeUnexpected(SimError::MaxStepsExceeded);
+            return std::unexpected(SimError::MaxStepsExceeded);
         }
     }
 
@@ -216,7 +215,7 @@ compat::Result<std::optional<RegValue>, SimError> Simulator::run(std::string_vie
     return std::optional<RegValue>{ m_trace.back() };
 }
 
-compat::Result<bool, SimError> Simulator::step()
+std::expected<bool, SimError> Simulator::step()
 {
     if (m_done)
     {
@@ -240,9 +239,10 @@ void Simulator::rewind(std::size_t steps)
     }
 }
 
-void Simulator::printTrace(std::ostream& out) const
+std::vector<TraceStep> Simulator::trace() const
 {
-    out << "=== Simulation Trace ===\n";
+    std::vector<TraceStep> steps{};
+    steps.reserve(m_history.size());
     for (std::size_t stepIndex{ 0 }; stepIndex < m_history.size(); ++stepIndex)
     {
         const SimState& state{ m_history[stepIndex] };
@@ -250,24 +250,10 @@ void Simulator::printTrace(std::ostream& out) const
         {
             continue;
         }
-        const SimFrame& callFrame{ state.callStack.back() };
-        out << "  step " << std::setw(4) << stepIndex << "  fn=" << callFrame.functionName
-            << " block=" << callFrame.block.value << " pc=" << callFrame.pc << '\n';
+        const SimFrame& frame{ state.callStack.back() };
+        steps.push_back({ stepIndex, frame.functionName, frame.block, frame.pc });
     }
-    out << "  total steps: " << m_stepCount << '\n';
-    if (!m_trace.empty())
-    {
-        out << "  return value: ";
-        std::visit(
-            compat::Overloaded{
-                [&out](int64_t value) { out << value; },
-                [&out](uint64_t value) { out << value; },
-                [&out](double value) { out << value; },
-                [&out](bool value) { out << value; },
-            },
-            m_trace.back());
-        out << '\n';
-    }
+    return steps;
 }
 
 const Simulator::FunctionCache* Simulator::findFunctionCache(std::string_view name) const noexcept
@@ -276,7 +262,7 @@ const Simulator::FunctionCache* Simulator::findFunctionCache(std::string_view na
     return (it != m_functionCache.end()) ? &it->second : nullptr;
 }
 
-const IRBlock* Simulator::findBlock(const FunctionCache& cache, BlockId id) const noexcept
+const ir::Block* Simulator::findBlock(const FunctionCache& cache, BlockId id) const noexcept
 {
     const auto blockIt{ cache.blockIndexById.find(id) };
     if (blockIt == cache.blockIndexById.end() || blockIt->second >= cache.function->blocks.size())
@@ -286,7 +272,7 @@ const IRBlock* Simulator::findBlock(const FunctionCache& cache, BlockId id) cons
     return &cache.function->blocks[blockIt->second];
 }
 
-Simulator::ValueResult Simulator::readValue(const SimFrame& frame, const IRFunction& function, ValueId valueId) const
+Simulator::ValueResult Simulator::readValue(const SimFrame& frame, const ir::Function& function, ValueId valueId) const
 {
     if (valueId.value < frame.values.size() && frame.values[valueId.value].has_value())
     {
@@ -295,13 +281,13 @@ Simulator::ValueResult Simulator::readValue(const SimFrame& frame, const IRFunct
 
     if (valueId.value < function.values.size())
     {
-        const IRValue& irValue{ function.values[valueId.value] };
+        const ir::Value& irValue{ function.values[valueId.value] };
         if (irValue.constant)
         {
             return irConstantToRegValue(*irValue.constant);
         }
     }
-    return compat::makeUnexpected(SimError::TypeMismatch);
+    return std::unexpected(SimError::TypeMismatch);
 }
 
 void Simulator::writeValue(SimFrame& frame, const ValueId valueId, RegValue newValue)
@@ -322,21 +308,21 @@ Simulator::StepResult Simulator::stepOne()
     }
     if (m_state.callStack.size() > m_maxCallDepth)
     {
-        return compat::makeUnexpected(SimError::StackOverflow);
+        return std::unexpected(SimError::StackOverflow);
     }
 
     SimFrame& frame{ m_state.callStack.back() };
     const FunctionCache* functionCache{ findFunctionCache(frame.functionName) };
     if (!functionCache || !functionCache->function)
     {
-        return compat::makeUnexpected(SimError::UnknownFunction);
+        return std::unexpected(SimError::UnknownFunction);
     }
-    const IRFunction& function{ *functionCache->function };
+    const ir::Function& function{ *functionCache->function };
 
-    const IRBlock* currentBlock{ findBlock(*functionCache, frame.block) };
+    const ir::Block* currentBlock{ findBlock(*functionCache, frame.block) };
     if (!currentBlock)
     {
-        return compat::makeUnexpected(SimError::UnreachableInstruction);
+        return std::unexpected(SimError::UnreachableInstruction);
     }
 
     // Block ended without a terminator — treat as implicit return.
@@ -350,37 +336,37 @@ Simulator::StepResult Simulator::stepOne()
         return !m_done;
     }
 
-    const IRInstr& instruction{ currentBlock->instrs[frame.pc] };
+    const ir::Instr& instruction{ currentBlock->instrs[frame.pc] };
     ++frame.pc;
 
     switch (instruction.op)
     {
-    case IROp::Const: return handleConstOp(frame, instruction);
-    case IROp::Copy: return handleCopyOp(frame, instruction, function);
-    case IROp::Add:
-    case IROp::Sub:
-    case IROp::Mul:
-    case IROp::Div:
-    case IROp::Mod:
-    case IROp::And:
-    case IROp::Or:
-    case IROp::Xor:
-    case IROp::Shl:
-    case IROp::Shr: return handleBinaryOp(frame, instruction, function);
-    case IROp::Neg:
-    case IROp::Not: return handleUnaryOp(frame, instruction, function);
-    case IROp::Cmp: return handleCmpOp(frame, instruction, function);
-    case IROp::Jmp: return handleJumpOp(frame, instruction);
-    case IROp::BrTrue: return handleBranchOp(frame, instruction, function);
-    case IROp::Call: return handleCallOp(frame, instruction);
-    case IROp::Ret: return handleRetOp(frame, instruction, function);
-    case IROp::Load:
-    case IROp::Store: break; // not implemented in basic simulation tier
+    case ir::Op::Const: return handleConstOp(frame, instruction);
+    case ir::Op::Copy: return handleCopyOp(frame, instruction, function);
+    case ir::Op::Add:
+    case ir::Op::Sub:
+    case ir::Op::Mul:
+    case ir::Op::Div:
+    case ir::Op::Mod:
+    case ir::Op::And:
+    case ir::Op::Or:
+    case ir::Op::Xor:
+    case ir::Op::Shl:
+    case ir::Op::Shr: return handleBinaryOp(frame, instruction, function);
+    case ir::Op::Neg:
+    case ir::Op::Not: return handleUnaryOp(frame, instruction, function);
+    case ir::Op::Cmp: return handleCmpOp(frame, instruction, function);
+    case ir::Op::Jmp: return handleJumpOp(frame, instruction);
+    case ir::Op::BrTrue: return handleBranchOp(frame, instruction, function);
+    case ir::Op::Call: return handleCallOp(frame, instruction);
+    case ir::Op::Ret: return handleRetOp(frame, instruction, function);
+    case ir::Op::Load:
+    case ir::Op::Store: break; // not implemented in basic simulation tier
     }
     return !m_done;
 }
 
-Simulator::StepResult Simulator::handleConstOp(SimFrame& frame, const IRInstr& instruction)
+Simulator::StepResult Simulator::handleConstOp(SimFrame& frame, const ir::Instr& instruction)
 {
     if (instruction.output && instruction.constVal)
     {
@@ -389,7 +375,7 @@ Simulator::StepResult Simulator::handleConstOp(SimFrame& frame, const IRInstr& i
     return !m_done;
 }
 
-Simulator::StepResult Simulator::handleCopyOp(SimFrame& frame, const IRInstr& instruction, const IRFunction& function)
+Simulator::StepResult Simulator::handleCopyOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
 {
     if (instruction.inputs.empty() || !instruction.output)
     {
@@ -398,13 +384,13 @@ Simulator::StepResult Simulator::handleCopyOp(SimFrame& frame, const IRInstr& in
     auto readResult{ readValue(frame, function, instruction.inputs[0]) };
     if (!readResult)
     {
-        return compat::makeUnexpected(readResult.error());
+        return std::unexpected(readResult.error());
     }
     writeValue(frame, *instruction.output, *readResult);
     return !m_done;
 }
 
-Simulator::StepResult Simulator::handleBinaryOp(SimFrame& frame, const IRInstr& instruction, const IRFunction& function)
+Simulator::StepResult Simulator::handleBinaryOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
 {
     static constexpr std::size_t kBinaryInputCount{ 2 };
     if (instruction.inputs.size() < kBinaryInputCount || !instruction.output)
@@ -416,22 +402,22 @@ Simulator::StepResult Simulator::handleBinaryOp(SimFrame& frame, const IRInstr& 
     auto rightResult{ readValue(frame, function, instruction.inputs[1]) };
     if (!leftResult)
     {
-        return compat::makeUnexpected(leftResult.error());
+        return std::unexpected(leftResult.error());
     }
     if (!rightResult)
     {
-        return compat::makeUnexpected(rightResult.error());
+        return std::unexpected(rightResult.error());
     }
     if (isDivisionByZero(instruction.op, *rightResult))
     {
-        return compat::makeUnexpected(SimError::DivisionByZero);
+        return std::unexpected(SimError::DivisionByZero);
     }
 
     writeValue(frame, *instruction.output, applyBinaryOp(instruction.op, *leftResult, *rightResult));
     return !m_done;
 }
 
-Simulator::StepResult Simulator::handleUnaryOp(SimFrame& frame, const IRInstr& instruction, const IRFunction& function)
+Simulator::StepResult Simulator::handleUnaryOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
 {
     if (instruction.inputs.empty() || !instruction.output)
     {
@@ -441,14 +427,14 @@ Simulator::StepResult Simulator::handleUnaryOp(SimFrame& frame, const IRInstr& i
     auto operandResult{ readValue(frame, function, instruction.inputs[0]) };
     if (!operandResult)
     {
-        return compat::makeUnexpected(operandResult.error());
+        return std::unexpected(operandResult.error());
     }
 
     RegValue unaryResult{};
-    if (instruction.op == IROp::Neg)
+    if (instruction.op == ir::Op::Neg)
     {
         unaryResult = std::visit(
-            compat::Overloaded{
+            Overloaded{
                 [](int64_t value) noexcept -> RegValue { return static_cast<int64_t>(-value); },
                 [](uint64_t value) noexcept -> RegValue { return static_cast<uint64_t>(-static_cast<int64_t>(value)); },
                 [](double value) noexcept -> RegValue { return -value; },
@@ -456,10 +442,10 @@ Simulator::StepResult Simulator::handleUnaryOp(SimFrame& frame, const IRInstr& i
             },
             *operandResult);
     }
-    else // IROp::Not
+    else // ir::Op::Not
     {
         unaryResult = std::visit(
-            compat::Overloaded{
+            Overloaded{
                 [](int64_t value) noexcept -> RegValue { return ~value; },
                 [](uint64_t value) noexcept -> RegValue { return ~value; },
                 [](double) noexcept -> RegValue { return double{ 0 }; },
@@ -471,7 +457,7 @@ Simulator::StepResult Simulator::handleUnaryOp(SimFrame& frame, const IRInstr& i
     return !m_done;
 }
 
-Simulator::StepResult Simulator::handleCmpOp(SimFrame& frame, const IRInstr& instruction, const IRFunction& function)
+Simulator::StepResult Simulator::handleCmpOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
 {
     static constexpr std::size_t kBinaryInputCount{ 2 };
     if (instruction.inputs.size() < kBinaryInputCount || !instruction.output || !instruction.cmpKind)
@@ -483,18 +469,18 @@ Simulator::StepResult Simulator::handleCmpOp(SimFrame& frame, const IRInstr& ins
     auto rightResult{ readValue(frame, function, instruction.inputs[1]) };
     if (!leftResult)
     {
-        return compat::makeUnexpected(leftResult.error());
+        return std::unexpected(leftResult.error());
     }
     if (!rightResult)
     {
-        return compat::makeUnexpected(rightResult.error());
+        return std::unexpected(rightResult.error());
     }
 
     writeValue(frame, *instruction.output, applyComparison(*instruction.cmpKind, *leftResult, *rightResult));
     return !m_done;
 }
 
-Simulator::StepResult Simulator::handleJumpOp(SimFrame& frame, const IRInstr& instruction)
+Simulator::StepResult Simulator::handleJumpOp(SimFrame& frame, const ir::Instr& instruction)
 {
     if (!instruction.trueTarget)
     {
@@ -505,7 +491,7 @@ Simulator::StepResult Simulator::handleJumpOp(SimFrame& frame, const IRInstr& in
     return !m_done;
 }
 
-Simulator::StepResult Simulator::handleBranchOp(SimFrame& frame, const IRInstr& instruction, const IRFunction& function)
+Simulator::StepResult Simulator::handleBranchOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
 {
     if (instruction.inputs.empty())
     {
@@ -515,11 +501,11 @@ Simulator::StepResult Simulator::handleBranchOp(SimFrame& frame, const IRInstr& 
     auto conditionResult{ readValue(frame, function, instruction.inputs[0]) };
     if (!conditionResult)
     {
-        return compat::makeUnexpected(conditionResult.error());
+        return std::unexpected(conditionResult.error());
     }
 
     const bool taken{ std::visit(
-        compat::Overloaded{
+        Overloaded{
             [](int64_t value) noexcept -> bool { return value != int64_t{ 0 }; },
             [](uint64_t value) noexcept -> bool { return value != uint64_t{ 0 }; },
             [](double value) noexcept -> bool { return value != 0.0; },
@@ -540,7 +526,7 @@ Simulator::StepResult Simulator::handleBranchOp(SimFrame& frame, const IRInstr& 
     return !m_done;
 }
 
-Simulator::StepResult Simulator::handleCallOp(SimFrame& /*frame*/, const IRInstr& instruction)
+Simulator::StepResult Simulator::handleCallOp(SimFrame& /*frame*/, const ir::Instr& instruction)
 {
     if (!instruction.callee)
     {
@@ -550,9 +536,9 @@ Simulator::StepResult Simulator::handleCallOp(SimFrame& /*frame*/, const IRInstr
     const FunctionCache* calleeCache{ findFunctionCache(*instruction.callee) };
     if (!calleeCache || !calleeCache->function)
     {
-        return compat::makeUnexpected(SimError::UnknownFunction);
+        return std::unexpected(SimError::UnknownFunction);
     }
-    const IRFunction& calleeFunction{ *calleeCache->function };
+    const ir::Function& calleeFunction{ *calleeCache->function };
 
     SimFrame calleeFrame{};
     calleeFrame.functionName = calleeFunction.name;
@@ -563,7 +549,7 @@ Simulator::StepResult Simulator::handleCallOp(SimFrame& /*frame*/, const IRInstr
     return !m_done;
 }
 
-Simulator::StepResult Simulator::handleRetOp(SimFrame& frame, const IRInstr& instruction, const IRFunction& function)
+Simulator::StepResult Simulator::handleRetOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
 {
     if (!instruction.inputs.empty())
     {

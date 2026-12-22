@@ -1,7 +1,7 @@
-#include <asmstudio/support/Diagnostic.hpp>
+#include <asmstudio/support/Diagnostic.h>
 
 #include <gtest/gtest.h>
-#include <sstream>
+#include <string>
 
 using namespace asmstudio;
 
@@ -82,22 +82,20 @@ TEST(DiagnosticBag, PrintOutputContainsMessage)
     // Given
     DiagnosticBag bag;
     bag.emit(Severity::Error, "bad operand");
-    std::ostringstream oss;
 
     // When
-    bag.print(oss);
+    const std::string text{ bag.toString() };
 
     // Then
-    EXPECT_NE(oss.str().find("bad operand"), std::string::npos);
-    EXPECT_NE(oss.str().find("error"), std::string::npos);
+    EXPECT_NE(text.find("bad operand"), std::string::npos);
+    EXPECT_NE(text.find("error"), std::string::npos);
 }
 
 TEST(DiagnosticBag, PrintIncludesLineColWhenSet)
 {
     DiagnosticBag bag;
     bag.emit(Severity::Warning, "missing newline", SourceRange{ .line = 10, .col = 5, .length = 1 });
-    std::ostringstream oss;
-    bag.print(oss);
-    EXPECT_NE(oss.str().find("10"), std::string::npos);
-    EXPECT_NE(oss.str().find("5"), std::string::npos);
+    const std::string text{ bag.toString() };
+    EXPECT_NE(text.find("10"), std::string::npos);
+    EXPECT_NE(text.find("5"), std::string::npos);
 }

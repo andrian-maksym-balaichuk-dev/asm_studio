@@ -16,6 +16,14 @@
 #   Mozilla A style complying with Mozilla’s style guide
 #   WebKit A style complying with WebKit’s style guide
 BasedOnStyle: LLVM
+# A precompiled header must stay the first include.
+IncludeCategories:
+  - Regex: '^[<"]pch\.h[>"]'
+    Priority: -1
+  - Regex: '.*'
+    Priority: 1
+FixNamespaceComments: false
+IncludeBlocks: Preserve
 
 # TabWidth (unsigned)
 # The number of columns used for tab stops.
@@ -31,7 +39,7 @@ IndentWidth: 4
 #   UT_Never (in configuration: Never) Never use tab.
 #   UT_ForIndentation (in configuration: ForIndentation) Use tabs only for indentation.
 #   UT_Always (in configuration: Always) Use tabs whenever we need to fill whitespace that spans at least from one tab stop to the next one.
-UseTab: Never
+UseTab: ForIndentation
 
 # C++
 #####
@@ -112,7 +120,7 @@ AllowAllParametersOfDeclarationOnNextLine: false
 #   SBS_Empty (in configuration: Empty) Only merge empty blocks.
 #   SBS_Always (in configuration: Always) Always merge short blocks into a single line.
 # Allows contracting simple braced statements to a single line.
-AllowShortBlocksOnASingleLine: Empty
+AllowShortBlocksOnASingleLine: Always
 
 # AllowShortCaseLabelsOnASingleLine (bool)
 # If true, short case labels will be contracted to a single line.
@@ -133,7 +141,7 @@ AllowShortIfStatementsOnASingleLine: false
 
 # AllowShortLoopsOnASingleLine (bool)
 # If true, while (true) continue; can be put on a single line.
-AllowShortLoopsOnASingleLine: false
+AllowShortLoopsOnASingleLine: true
 
 # AlwaysBreakBeforeMultilineStrings (bool)
 # If true, always break before multiline string literals.
@@ -322,7 +330,7 @@ MaxEmptyLinesToKeep: 2
 #   NI_None (in configuration: None) Don’t indent in namespaces.
 #   NI_Inner (in configuration: Inner) Indent only in inner namespaces (nested in other namespaces).
 #   NI_All (in configuration: All) Indent in all namespaces.
-NamespaceIndentation: None
+NamespaceIndentation: All
 
 # ObjCBlockIndentWidth (unsigned)
 # The number of characters to use for indentation of ObjC blocks.
