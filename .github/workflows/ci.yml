@@ -24,6 +24,8 @@ jobs:
       CXX: ${{ matrix.cxx }}
     steps:
       - uses: actions/checkout@v5
+      - if: matrix.cxx == 'clang++-19'
+        run: sudo apt-get update && sudo apt-get install -y clang-19 clang-tidy-19 libclang-rt-19-dev
       - run: cmake --workflow --preset ${{ matrix.preset }}
 
   web:

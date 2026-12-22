@@ -2,6 +2,7 @@
 #include <asmstudio/text/Lowering.h>
 
 #include <gtest/gtest.h>
+
 #include <string>
 
 using namespace asmstudio;
@@ -79,7 +80,8 @@ TEST(TextLowering, RejectsBadInputWithALineNumber)
 	EXPECT_NE(ErrorsOf("mov r0, 99999999999999999999").find("64-bit"), std::string::npos);
 	EXPECT_NE(ErrorsOf("add r0").find("64-bit"), std::string::npos);
 	EXPECT_NE(ErrorsOf("bogus r0, 1"), "");
-	EXPECT_NE(ErrorsOf("a:\na:\nret").find("twice"), std::string::npos);
+	EXPECT_NE(ErrorsOf("a:\nret\na:\nret").find("error:3"), std::string::npos);
+	EXPECT_NE(ErrorsOf("ret 1, 2").find("at most one"), std::string::npos);
 }
 
 TEST(TextLowering, RejectsMoreInstructionsThanTheLimit)

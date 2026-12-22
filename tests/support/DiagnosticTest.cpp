@@ -1,6 +1,7 @@
 #include <asmstudio/support/Diagnostic.h>
 
 #include <gtest/gtest.h>
+
 #include <string>
 
 using namespace asmstudio;

@@ -1,8 +1,8 @@
-#include <algorithm>
 #include <asmstudio/support/Diagnostic.h>
-#include <span>
 
+#include <algorithm>
 #include <format>
+#include <span>
 #include <string_view>
 #include <utility>
 

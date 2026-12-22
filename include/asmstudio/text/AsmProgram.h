@@ -22,6 +22,7 @@ namespace asmstudio::text
 	{
 		std::string_view name;
 		std::uint32_t instructionIndex{}; // index of first instruction after the label
+		std::uint32_t line{};
 	};
 
 	struct ParseDiagnostic
@@ -81,15 +82,15 @@ namespace asmstudio::text
 			}
 		}
 
-		constexpr void AddLabel(std::string_view name, const std::uint32_t instructionIndex)
+		constexpr void AddLabel(std::string_view name, const std::uint32_t instructionIndex, const std::uint32_t line = 0)
 		{
 			if (labelCountValue < MaxLabels)
 			{
-				labels[labelCountValue++] = { .name = name, .instructionIndex = instructionIndex };
+				labels[labelCountValue++] = { .name = name, .instructionIndex = instructionIndex, .line = line };
 			}
 			else
 			{
-				AddDiagnostic("too many labels (limit 64)", 0U, 0U, true);
+				AddDiagnostic("too many labels (limit 64)", line, 0U, true);
 			}
 		}
 

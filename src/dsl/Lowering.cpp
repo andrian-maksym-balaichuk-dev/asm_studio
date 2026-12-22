@@ -1,16 +1,16 @@
 #include <asmstudio/dsl/Lowering.h>
-#include <asmstudio/support/Overloaded.h>
-#include <span>
 
 #include <asmstudio/dsl/Condition.h>
 #include <asmstudio/dsl/Expr.h>
 #include <asmstudio/dsl/Function.h>
 #include <asmstudio/dsl/Stmt.h>
 #include <asmstudio/dsl/Variable.h>
+#include <asmstudio/support/Overloaded.h>
 
 #include <algorithm>
 #include <functional>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>

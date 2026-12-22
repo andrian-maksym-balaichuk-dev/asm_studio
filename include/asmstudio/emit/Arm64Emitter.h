@@ -1,8 +1,8 @@
 #pragma once
 
 #include <asmstudio/ir/Module.h>
-#include <cstdint>
 
+#include <cstdint>
 #include <string>
 
 namespace asmstudio

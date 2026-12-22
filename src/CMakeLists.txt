@@ -22,4 +22,4 @@ asmstudio_add_module(cli SOURCES cli/Cli.cpp cli/ConsoleRenderer.cpp DEPENDS eng
 add_library(asmstudio INTERFACE)
 add_library(asmstudio::asmstudio ALIAS asmstudio)
 target_link_libraries(asmstudio INTERFACE
-    asmstudio::dsl asmstudio::cli)
+    asmstudio::dsl asmstudio::engine)

@@ -24,7 +24,7 @@ namespace asmstudio::text
 		{
 			if (token.kind == TokenKind::Label)
 			{
-				parsedProgram.AddLabel(token.text, static_cast<std::uint32_t>(parsedProgram.InstructionCount()));
+				parsedProgram.AddLabel(token.text, static_cast<std::uint32_t>(parsedProgram.InstructionCount()), token.line);
 				token = lexer.Next();
 				skipIgnorableTokens(token);
 				continue;

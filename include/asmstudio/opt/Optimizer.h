@@ -20,8 +20,7 @@ namespace asmstudio
 	class Optimizer
 	{
 	public:
-		// Register an optimisation pass. Constrained by Pass concept (C++20)
-		// or IsPassV trait (C++17).
+		// Registers an optimisation pass.
 		template <Pass P>
 		void AddPass(P pass)
 		{

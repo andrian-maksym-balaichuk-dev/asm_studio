@@ -6,7 +6,7 @@
 
 ## Quick start
 
-Needs CMake 3.25+ and a C++23 compiler (GCC 14+, Clang 18+ or MSVC 19.38+).
+Needs CMake 3.25+ and a C++23 compiler (GCC 14+, Clang 19+ with libstdc++, Apple Clang 16+ or MSVC 19.38+).
 
 ```bash
 cmake --workflow --preset debug        # configure, build, test

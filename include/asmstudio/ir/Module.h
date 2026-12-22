@@ -1,8 +1,8 @@
 #pragma once
 
 #include <asmstudio/support/Types.h>
-#include <cstdint>
 
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>

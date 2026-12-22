@@ -5,8 +5,9 @@
 #include <asmstudio/sim/Simulator.h>
 #include <asmstudio/support/Diagnostic.h>
 
-#include <algorithm>
 #include <gtest/gtest.h>
+
+#include <algorithm>
 #include <string_view>
 #include <utility>
 
@@ -430,7 +431,7 @@ TEST(Simulator, StackOverflowWhenDepthLimitIsTooSmall)
 	function.blocks.push_back(ir::Block{ "entry", BlockId{ 0 }, { ir::Instr{ ir::Op::Ret, {}, {}, {}, {}, {}, {}, {} } } });
 	module.functions.push_back(std::move(function));
 
-	Simulator simulator(module, Simulator::KDefaultMaxSteps, 0);
+	Simulator simulator(module, Simulator::DefaultMaxSteps, 0);
 
 	// When
 	const auto result = simulator.Run("main");

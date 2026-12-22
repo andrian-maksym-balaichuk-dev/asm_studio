@@ -1,6 +1,6 @@
 #include <asmstudio/dsl/Function.h>
-#include <span>
 
+#include <span>
 #include <utility>
 
 namespace asmstudio

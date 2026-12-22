@@ -11,7 +11,7 @@ if(ASMSTUDIO_ENABLE_SANITIZERS)
 endif()
 
 if(ASMSTUDIO_ENABLE_CLANG_TIDY)
-    find_program(ASMSTUDIO_CLANG_TIDY clang-tidy HINTS /opt/homebrew/opt/llvm/bin REQUIRED)
+    find_program(ASMSTUDIO_CLANG_TIDY NAMES clang-tidy-19 clang-tidy HINTS /opt/homebrew/opt/llvm/bin REQUIRED)
 endif()
 
 if(ASMSTUDIO_ENABLE_COVERAGE)

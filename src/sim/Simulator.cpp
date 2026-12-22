@@ -1,8 +1,9 @@
 #include <asmstudio/sim/Simulator.h>
+
 #include <asmstudio/support/Overloaded.h>
-#include <expected>
 
 #include <cmath>
+#include <expected>
 #include <functional>
 
 namespace asmstudio
@@ -299,7 +300,7 @@ namespace asmstudio
 
 	void Simulator::Snapshot()
 	{
-		if (m_history.size() == KMaxSnapshots)
+		if (m_history.size() == MaxSnapshots)
 		{
 			m_history.pop_front();
 		}
@@ -445,8 +446,8 @@ namespace asmstudio
 
 	Simulator::StepResult Simulator::HandleBinaryOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function) const
 	{
-		static constexpr std::size_t KBinaryInputCount{ 2 };
-		if (instruction.inputs.size() < KBinaryInputCount || !instruction.output)
+		static constexpr std::size_t BinaryInputCount{ 2 };
+		if (instruction.inputs.size() < BinaryInputCount || !instruction.output)
 		{
 			return !m_done;
 		}
@@ -516,8 +517,8 @@ namespace asmstudio
 
 	Simulator::StepResult Simulator::HandleCmpOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function) const
 	{
-		static constexpr std::size_t KBinaryInputCount{ 2 };
-		if (instruction.inputs.size() < KBinaryInputCount || !instruction.output || !instruction.cmpKind)
+		static constexpr std::size_t BinaryInputCount{ 2 };
+		if (instruction.inputs.size() < BinaryInputCount || !instruction.output || !instruction.cmpKind)
 		{
 			return !m_done;
 		}

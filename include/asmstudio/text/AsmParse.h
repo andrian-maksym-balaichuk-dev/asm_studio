@@ -9,8 +9,7 @@
 
 namespace asmstudio
 {
-	// in c++20 and later, we can use a fixed-size string literal wrapper to allow passing string literals as non-type
-	// template parameters to parseAsm<Src>() for compile-time parsing and validation of embedded assembly code.
+	// A string literal wrapper, so assembly text can be a template argument and be checked at compile time.
 	// NOLINTBEGIN(*-avoid-c-arrays, *-array-to-pointer-decay): a string literal template argument is a C array.
 	template <std::size_t N>
 	struct FixedString
@@ -31,16 +30,16 @@ namespace asmstudio
 	// NOLINTEND(*-avoid-c-arrays, *-array-to-pointer-decay)
 
 	// ---------------------------------------------------------------------------
-	// parseAsm<Src>() — consteval: validates embedded assembly at compile time.
+	// ParseAsm<Src>() — consteval: validates embedded assembly at compile time.
 	//
 	// Usage:
-	//   constexpr auto prog = parseAsm<R"(
+	//   constexpr auto prog = ParseAsm<R"(
 	//       mov r0, 0
 	//       add r0, 1
 	//       ret
 	//   )">();
-	//   static_assert(prog.ok());
-	//   static_assert(prog.instructionCount() == 3);
+	//   static_assert(prog.Ok());
+	//   static_assert(prog.InstructionCount() == 3);
 	template <FixedString Src>
 	[[nodiscard]] consteval text::ParsedProgram ParseAsm() noexcept
 	{

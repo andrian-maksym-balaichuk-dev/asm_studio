@@ -1,8 +1,8 @@
 #pragma once
 
 #include <asmstudio/engine/Session.h>
-#include <cstdint>
 
+#include <cstdint>
 #include <expected>
 #include <iosfwd>
 #include <span>

@@ -1,5 +1,6 @@
-#include <asmstudio/dsl/Condition.h>
 #include <asmstudio/dsl/Variable.h>
+
+#include <asmstudio/dsl/Condition.h>
 
 namespace asmstudio
 {

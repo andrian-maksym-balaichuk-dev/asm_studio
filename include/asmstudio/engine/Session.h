@@ -4,8 +4,8 @@
 #include <asmstudio/opt/Optimizer.h>
 #include <asmstudio/sim/Simulator.h>
 #include <asmstudio/support/Diagnostic.h>
-#include <cstdint>
 
+#include <cstdint>
 #include <expected>
 #include <optional>
 #include <string>

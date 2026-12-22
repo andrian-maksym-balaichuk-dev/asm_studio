@@ -2,6 +2,7 @@
 #include <asmstudio/engine/Session.h>
 
 #include <gtest/gtest.h>
+
 #include <string>
 
 using namespace asmstudio;

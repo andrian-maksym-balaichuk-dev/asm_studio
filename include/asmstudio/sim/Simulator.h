@@ -2,10 +2,10 @@
 
 #include <asmstudio/ir/Module.h>
 #include <asmstudio/sim/SimState.h>
-#include <cstdint>
-#include <expected>
 
+#include <cstdint>
 #include <deque>
+#include <expected>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -51,12 +51,12 @@ namespace asmstudio
 	class Simulator
 	{
 	public:
-		static constexpr std::size_t KDefaultMaxSteps{ 100'000 };
+		static constexpr std::size_t DefaultMaxSteps{ 100'000 };
 		// Step() and Rewind() keep this many snapshots.
-		static constexpr std::size_t KMaxSnapshots{ 1'000 };
-		static constexpr std::size_t KDefaultMaxCallDepth{ 64 };
+		static constexpr std::size_t MaxSnapshots{ 1'000 };
+		static constexpr std::size_t DefaultMaxCallDepth{ 64 };
 
-		explicit Simulator(const ir::Module& module, std::size_t maxSteps = KDefaultMaxSteps, std::size_t maxCallDepth = KDefaultMaxCallDepth);
+		explicit Simulator(const ir::Module& module, std::size_t maxSteps = DefaultMaxSteps, std::size_t maxCallDepth = DefaultMaxCallDepth);
 
 		[[nodiscard]] std::expected<std::optional<RegValue>, SimError> Run(std::string_view functionName);
 

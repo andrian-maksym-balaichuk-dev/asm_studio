@@ -1,9 +1,9 @@
 #pragma once
 
 #include <asmstudio/support/SourceLocation.h>
+
 #include <cstdint>
 #include <span>
-
 #include <string>
 #include <vector>
 

@@ -149,7 +149,7 @@ namespace asmstudio::text
 					const ParsedLabel& label{ m_program.labels[i] };
 					if (m_labels.contains(label.name))
 					{
-						Error(0, std::format("label '{}' is defined twice", label.name));
+						Error(label.line, std::format("label '{}' is defined twice", label.name));
 						continue;
 					}
 					// Labels on the same instruction share one block.
@@ -284,6 +284,11 @@ namespace asmstudio::text
 				const std::string_view mnemonic{ instruction.mnemonic };
 				if (mnemonic == "ret")
 				{
+					if (!instruction.secondOperand.empty())
+					{
+						Error(instruction.line, "'ret' takes at most one operand");
+						return true;
+					}
 					const std::string_view operand{ instruction.firstOperand.empty() ? "r0" : instruction.firstOperand };
 					if (const auto value{ Source(instruction, operand) })
 					{

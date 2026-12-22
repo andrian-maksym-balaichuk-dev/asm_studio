@@ -1,7 +1,7 @@
 #include <asmstudio/opt/Optimizer.h>
-#include <vector>
 
 #include <unordered_set>
+#include <vector>
 
 namespace asmstudio
 {

@@ -150,7 +150,7 @@ namespace asmstudio
 
 	[[nodiscard]] bool ConstantFolding::Run(ir::Function& function)
 	{
-		static constexpr std::size_t KBinaryInputCount{ 2 };
+		static constexpr std::size_t BinaryInputCount{ 2 };
 
 		bool changed{ false };
 
@@ -167,7 +167,7 @@ namespace asmstudio
 					continue;
 				}
 
-				if (instruction.inputs.size() == KBinaryInputCount)
+				if (instruction.inputs.size() == BinaryInputCount)
 				{
 					const ir::Constant& leftConstant{ function.values[instruction.inputs[0].value].constant.value_or(ir::Constant{}) };
 					const ir::Constant& rightConstant{ function.values[instruction.inputs[1].value].constant.value_or(ir::Constant{}) };

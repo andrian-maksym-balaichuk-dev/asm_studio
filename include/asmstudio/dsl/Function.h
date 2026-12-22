@@ -4,12 +4,12 @@
 #include <asmstudio/dsl/Expr.h>
 #include <asmstudio/dsl/Stmt.h>
 #include <asmstudio/dsl/Variable.h>
-#include <span>
 
 #include <concepts>
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <type_traits>

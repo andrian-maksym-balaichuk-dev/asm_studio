@@ -2,6 +2,7 @@
 #include <asmstudio/dsl/Variable.h>
 
 #include <gtest/gtest.h>
+
 #include <string>
 
 using namespace asmstudio;
