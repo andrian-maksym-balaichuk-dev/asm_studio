@@ -2,6 +2,8 @@
 
 **A compiler you can look inside.** Write assembly, a small C-like language or C++ builder code, then step through it, watch each optimization pass, draw its control flow and get ARM64 or x86-64 that runs, from a terminal or a browser.
 
+**[Try it in your browser →](https://andrian-maksym-balaichuk-dev.github.io/asm_studio/)**
+
 [Quick start](#quick-start) · [CLI](#cli) · [Assembly](#assembly) · [Language](#language) · [Native code](#native-code) · [C++ API](#c-api) · [Web](#web) · [Modules](#modules)
 
 ## Quick start
