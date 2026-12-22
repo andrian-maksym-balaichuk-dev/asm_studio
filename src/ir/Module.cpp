@@ -1,6 +1,8 @@
 #include <asmstudio/ir/Module.h>
 
 #include <algorithm>
+#include <format>
+#include <iterator>
 
 namespace asmstudio::ir
 {
@@ -50,5 +52,54 @@ namespace asmstudio::ir
 	{
 		const auto it{ std::ranges::find(functions, functionName, &Function::name) };
 		return (it != functions.end()) ? &*it : nullptr;
+	}
+
+	std::string ToText(const Module& module)
+	{
+		std::string text{};
+		const auto out{ std::back_inserter(text) };
+		for (const Function& function : module.functions)
+		{
+			std::format_to(out, "fn {}:\n", function.name);
+			for (const Block& block : function.blocks)
+			{
+				std::format_to(out, "  .{} (blk_{}):\n", block.name, block.id.value);
+				for (const Instr& instruction : block.instrs)
+				{
+					text += "    ";
+					if (instruction.output)
+					{
+						std::format_to(out, "v{} = ", instruction.output->value);
+					}
+					text += instruction.OpName();
+					if (instruction.cmpKind)
+					{
+						std::format_to(out, ".{}", CmpKindName(*instruction.cmpKind));
+					}
+					for (const ValueId input : instruction.inputs)
+					{
+						std::format_to(out, " v{}", input.value);
+					}
+					if (instruction.constVal)
+					{
+						std::visit([&out](const auto value) { std::format_to(out, " {}", value); }, *instruction.constVal);
+					}
+					if (instruction.callee)
+					{
+						std::format_to(out, " {}", *instruction.callee);
+					}
+					if (instruction.trueTarget)
+					{
+						std::format_to(out, " -> blk_{}", instruction.trueTarget->value);
+					}
+					if (instruction.falseTarget)
+					{
+						std::format_to(out, " else blk_{}", instruction.falseTarget->value);
+					}
+					text += '\n';
+				}
+			}
+		}
+		return text;
 	}
 } // namespace asmstudio::ir

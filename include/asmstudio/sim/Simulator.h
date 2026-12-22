@@ -4,6 +4,7 @@
 #include <asmstudio/sim/SimState.h>
 #include <expected>
 
+#include <deque>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -50,7 +51,9 @@ namespace asmstudio
 	{
 	public:
 		static constexpr std::size_t KDefaultMaxSteps{ 100'000 };
-		static constexpr std::size_t KDefaultMaxCallDepth{ 64 };
+		// Step() and Rewind() keep this many snapshots.
+static constexpr std::size_t KMaxSnapshots{ 1'000 };
+static constexpr std::size_t KDefaultMaxCallDepth{ 64 };
 
 		explicit Simulator(const ir::Module& module, std::size_t maxSteps = KDefaultMaxSteps, std::size_t maxCallDepth = KDefaultMaxCallDepth);
 
@@ -85,6 +88,7 @@ namespace asmstudio
 		using StepResult = std::expected<bool, SimError>;
 		using ValueResult = std::expected<RegValue, SimError>;
 
+		void Snapshot();
 		[[nodiscard]] StepResult StepOne();
 
 		[[nodiscard]] StepResult HandleConstOp(SimFrame& frame, const ir::Instr& instr);
@@ -108,8 +112,9 @@ namespace asmstudio
 		std::size_t m_maxCallDepth;
 		std::unordered_map<std::string_view, FunctionCache> m_functionCache{};
 		SimState m_state{};
-		std::vector<SimState> m_history{}; // snapshots for time-travel
-		std::vector<RegValue> m_trace{};   // return values per call
+		std::deque<SimState> m_history{}; // snapshots for time-travel
+		std::vector<RegValue> m_returns{}; // return values per call
+std::vector<TraceStep> m_steps{};   // every step of the last Run()
 		bool m_done{ true };
 		std::size_t m_stepCount{ 0 };
 	};

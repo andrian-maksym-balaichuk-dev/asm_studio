@@ -73,6 +73,10 @@ namespace asmstudio::text
 			{
 				instructions[instructionCountValue++] = { mnemonic, firstOperand, secondOperand, line };
 			}
+			else
+			{
+				AddDiagnostic("too many instructions (limit 256)", line, 0U, true);
+			}
 		}
 
 		constexpr void AddLabel(std::string_view name, const std::uint32_t instructionIndex)
@@ -80,6 +84,10 @@ namespace asmstudio::text
 			if (labelCountValue < MaxLabels)
 			{
 				labels[labelCountValue++] = { name, instructionIndex };
+			}
+			else
+			{
+				AddDiagnostic("too many labels (limit 64)", 0U, 0U, true);
 			}
 		}
 

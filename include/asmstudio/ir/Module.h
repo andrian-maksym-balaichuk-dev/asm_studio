@@ -163,6 +163,9 @@ namespace asmstudio::ir
 		[[nodiscard]] Function* FindFunction(std::string_view functionName) noexcept;
 	};
 
+	// Assembly-like listing of the module.
+	[[nodiscard]] std::string ToText(const Module& module);
+
 	struct ValueIdHash
 	{
 		[[nodiscard]] std::size_t operator()(const ValueId id) const noexcept

@@ -3,11 +3,41 @@
 #include <expected>
 
 #include <cmath>
+#include <functional>
 
 namespace asmstudio
 {
 	namespace
 	{
+		// Signed integers wrap like a register instead of overflowing.
+		template <typename T, typename Operation>
+		[[nodiscard]] T Wrapping(const T left, const T right, const Operation operation) noexcept
+		{
+			if constexpr (std::is_integral_v<T> && std::is_signed_v<T>)
+			{
+				using Unsigned = std::make_unsigned_t<T>;
+				return static_cast<T>(operation(static_cast<Unsigned>(left), static_cast<Unsigned>(right)));
+			}
+			else
+			{
+				return static_cast<T>(operation(left, right));
+			}
+		}
+
+		// INT_MIN / -1 overflows, so division by -1 is handled apart.
+		template <typename T>
+		[[nodiscard]] bool IsMinusOne(const T value) noexcept
+		{
+			if constexpr (std::is_integral_v<T> && std::is_signed_v<T>)
+			{
+				return value == T{ -1 };
+			}
+			else
+			{
+				return false;
+			}
+		}
+
 		struct BinaryOpVisitor
 		{
 			ir::Op opcode;
@@ -21,14 +51,22 @@ namespace asmstudio
 
 				switch (opcode)
 				{
-				case ir::Op::Add: return static_cast<LeftType>(leftValue + rightValue);
-				case ir::Op::Sub: return static_cast<LeftType>(leftValue - rightValue);
-				case ir::Op::Mul: return static_cast<LeftType>(leftValue * rightValue);
+				case ir::Op::Add: return static_cast<LeftType>(Wrapping(leftValue, rightValue, std::plus<>{}));
+				case ir::Op::Sub: return static_cast<LeftType>(Wrapping(leftValue, rightValue, std::minus<>{}));
+				case ir::Op::Mul: return static_cast<LeftType>(Wrapping(leftValue, rightValue, std::multiplies<>{}));
 				case ir::Op::Div:
+					if (IsMinusOne(rightValue))
+					{
+						return static_cast<LeftType>(Wrapping(CommonType{}, leftValue, std::minus<>{}));
+					}
 					return static_cast<LeftType>(leftValue / rightValue); // caller ensures rightValue != 0
 				case ir::Op::Mod:
 					if constexpr (std::is_integral_v<CommonType>)
 					{
+						if (IsMinusOne(rightValue))
+						{
+							return static_cast<LeftType>(CommonType{});
+						}
 						return static_cast<LeftType>(leftValue % rightValue);
 					}
 					else
@@ -168,7 +206,8 @@ namespace asmstudio
 	{
 		m_state = SimState{};
 		m_history.clear();
-		m_trace.clear();
+		m_returns.clear();
+		m_steps.clear();
 		m_done = true;
 		m_stepCount = 0;
 	}
@@ -195,7 +234,12 @@ namespace asmstudio
 
 		while (!m_done)
 		{
-			m_history.push_back(m_state);
+			if (!m_state.callStack.empty())
+			{
+				const SimFrame& frame{ m_state.callStack.back() };
+				m_steps.push_back({ m_stepCount, frame.functionName, frame.block, frame.pc });
+			}
+			Snapshot();
 			auto stepResult{ StepOne() };
 			if (!stepResult)
 			{
@@ -209,11 +253,11 @@ namespace asmstudio
 			}
 		}
 
-		if (m_trace.empty())
+		if (m_returns.empty())
 		{
 			return std::optional<RegValue>{};
 		}
-		return std::optional<RegValue>{ m_trace.back() };
+		return std::optional<RegValue>{ m_returns.back() };
 	}
 
 	std::expected<bool, SimError> Simulator::Step()
@@ -222,7 +266,7 @@ namespace asmstudio
 		{
 			return false;
 		}
-		m_history.push_back(m_state);
+		Snapshot();
 		return StepOne();
 	}
 
@@ -239,19 +283,16 @@ namespace asmstudio
 
 	std::vector<TraceStep> Simulator::Trace() const
 	{
-		std::vector<TraceStep> steps{};
-		steps.reserve(m_history.size());
-		for (std::size_t stepIndex{ 0 }; stepIndex < m_history.size(); ++stepIndex)
+		return m_steps;
+	}
+
+	void Simulator::Snapshot()
+	{
+		if (m_history.size() == KMaxSnapshots)
 		{
-			const SimState& state{ m_history[stepIndex] };
-			if (state.callStack.empty())
-			{
-				continue;
-			}
-			const SimFrame& frame{ state.callStack.back() };
-			steps.push_back({ stepIndex, frame.functionName, frame.block, frame.pc });
+			m_history.pop_front();
 		}
-		return steps;
+		m_history.push_back(m_state);
 	}
 
 	const Simulator::FunctionCache* Simulator::FindFunctionCache(std::string_view name) const noexcept
@@ -433,7 +474,7 @@ namespace asmstudio
 		{
 			unaryResult = std::visit(
 			    Overloaded{
-			        [](int64_t value) noexcept -> RegValue { return static_cast<int64_t>(-value); },
+			        [](int64_t value) noexcept -> RegValue { return static_cast<int64_t>(0U - static_cast<uint64_t>(value)); },
 			        [](uint64_t value) noexcept -> RegValue {
 				        return static_cast<uint64_t>(-static_cast<int64_t>(value));
 			        },
@@ -556,7 +597,7 @@ namespace asmstudio
 			auto returnResult{ ReadValue(frame, function, instruction.inputs[0]) };
 			if (returnResult)
 			{
-				m_trace.push_back(*returnResult);
+				m_returns.push_back(*returnResult);
 			}
 		}
 		m_state.callStack.pop_back();

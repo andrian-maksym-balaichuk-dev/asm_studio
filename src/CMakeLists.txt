@@ -15,8 +15,11 @@ asmstudio_add_module(opt
 asmstudio_add_module(sim SOURCES sim/Simulator.cpp DEPENDS ir)
 asmstudio_add_module(emit SOURCES emit/Arm64Emitter.cpp emit/PseudoEmitter.cpp DEPENDS ir)
 asmstudio_add_module(analysis SOURCES analysis/CfgDot.cpp analysis/Explain.cpp DEPENDS ir)
+asmstudio_add_module(text SOURCES text/Lowering.cpp DEPENDS ir)
+asmstudio_add_module(engine SOURCES engine/Session.cpp DEPENDS opt sim emit analysis text)
+asmstudio_add_module(cli SOURCES cli/Cli.cpp cli/ConsoleRenderer.cpp DEPENDS engine)
 
 add_library(asmstudio INTERFACE)
 add_library(asmstudio::asmstudio ALIAS asmstudio)
 target_link_libraries(asmstudio INTERFACE
-    asmstudio::dsl asmstudio::opt asmstudio::sim asmstudio::emit asmstudio::analysis)
+    asmstudio::dsl asmstudio::cli)

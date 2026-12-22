@@ -87,4 +87,14 @@ namespace asmstudio
 
 	[[nodiscard]] Optimizer MakeOptimizer(OptimizationLevel level);
 
+	struct OptimizeReport
+	{
+		bool changed{};
+		std::size_t passCount{};
+		std::vector<std::string_view> firedPasses;
+	};
+
+	// Runs the passes of the level over the module in place.
+	[[nodiscard]] OptimizeReport Optimize(ir::Module& module, OptimizationLevel level);
+
 } // namespace asmstudio

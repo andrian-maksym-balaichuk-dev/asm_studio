@@ -62,13 +62,16 @@ namespace asmstudio
 		{
 			switch (opcode)
 			{
-			case ir::Op::Add: return leftValue + rightValue;
-			case ir::Op::Sub: return leftValue - rightValue;
-			case ir::Op::Mul: return leftValue * rightValue;
+			case ir::Op::Add:
+				return static_cast<int64_t>(static_cast<uint64_t>(leftValue) + static_cast<uint64_t>(rightValue));
+			case ir::Op::Sub:
+				return static_cast<int64_t>(static_cast<uint64_t>(leftValue) - static_cast<uint64_t>(rightValue));
+			case ir::Op::Mul:
+				return static_cast<int64_t>(static_cast<uint64_t>(leftValue) * static_cast<uint64_t>(rightValue));
 			case ir::Op::Div:
-				return (rightValue != 0) ? std::optional<ir::Constant>{ leftValue / rightValue } : std::nullopt;
+				return ((rightValue != 0) && (rightValue != -1)) ? std::optional<ir::Constant>{ leftValue / rightValue } : std::nullopt;
 			case ir::Op::Mod:
-				return (rightValue != 0) ? std::optional<ir::Constant>{ leftValue % rightValue } : std::nullopt;
+				return ((rightValue != 0) && (rightValue != -1)) ? std::optional<ir::Constant>{ leftValue % rightValue } : std::nullopt;
 			case ir::Op::And: return leftValue & rightValue;
 			case ir::Op::Or: return leftValue | rightValue;
 			case ir::Op::Xor: return leftValue ^ rightValue;
@@ -84,9 +87,9 @@ namespace asmstudio
 			case ir::Op::Neg:
 				return std::visit(
 				    Overloaded{
-				        [](int64_t v) noexcept -> ir::Constant { return -v; },
+				        [](int64_t v) noexcept -> ir::Constant { return static_cast<int64_t>(0U - static_cast<uint64_t>(v)); },
 				        [](uint64_t v) noexcept -> ir::Constant {
-					        return static_cast<uint64_t>(-static_cast<int64_t>(v));
+					        return 0U - v;
 				        },
 				        [](double v) noexcept -> ir::Constant { return -v; },
 				        [](bool v) noexcept -> ir::Constant { return !v; },

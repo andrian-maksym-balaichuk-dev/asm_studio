@@ -78,4 +78,11 @@ namespace asmstudio
 		optimizer.SetLevel(level);
 		return optimizer;
 	}
+
+	OptimizeReport Optimize(ir::Module& module, const OptimizationLevel level)
+	{
+		const Optimizer optimizer{ MakeOptimizer(level) };
+		const bool changed{ optimizer.Run(module) };
+		return { changed, optimizer.PassCount(), optimizer.LastFiredPasses() };
+	}
 } // namespace asmstudio
