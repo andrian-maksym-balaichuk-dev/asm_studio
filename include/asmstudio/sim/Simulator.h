@@ -2,6 +2,7 @@
 
 #include <asmstudio/ir/Module.h>
 #include <asmstudio/sim/SimState.h>
+#include <cstdint>
 #include <expected>
 
 #include <deque>
@@ -14,7 +15,7 @@
 namespace asmstudio
 {
 
-	enum class SimError
+	enum class SimError : std::uint8_t
 	{
 		DivisionByZero,
 		UnknownFunction,
@@ -52,8 +53,8 @@ namespace asmstudio
 	public:
 		static constexpr std::size_t KDefaultMaxSteps{ 100'000 };
 		// Step() and Rewind() keep this many snapshots.
-static constexpr std::size_t KMaxSnapshots{ 1'000 };
-static constexpr std::size_t KDefaultMaxCallDepth{ 64 };
+		static constexpr std::size_t KMaxSnapshots{ 1'000 };
+		static constexpr std::size_t KDefaultMaxCallDepth{ 64 };
 
 		explicit Simulator(const ir::Module& module, std::size_t maxSteps = KDefaultMaxSteps, std::size_t maxCallDepth = KDefaultMaxCallDepth);
 
@@ -82,7 +83,7 @@ static constexpr std::size_t KDefaultMaxCallDepth{ 64 };
 		struct FunctionCache
 		{
 			const ir::Function* function{ nullptr };
-			std::unordered_map<BlockId, std::size_t, ir::BlockIdHash> blockIndexById{};
+			std::unordered_map<BlockId, std::size_t, ir::BlockIdHash> blockIndexById;
 		};
 
 		using StepResult = std::expected<bool, SimError>;
@@ -91,30 +92,30 @@ static constexpr std::size_t KDefaultMaxCallDepth{ 64 };
 		void Snapshot();
 		[[nodiscard]] StepResult StepOne();
 
-		[[nodiscard]] StepResult HandleConstOp(SimFrame& frame, const ir::Instr& instr);
-		[[nodiscard]] StepResult HandleCopyOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function);
-		[[nodiscard]] StepResult HandleBinaryOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function);
-		[[nodiscard]] StepResult HandleUnaryOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function);
-		[[nodiscard]] StepResult HandleCmpOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function);
-		[[nodiscard]] StepResult HandleJumpOp(SimFrame& frame, const ir::Instr& instr);
-		[[nodiscard]] StepResult HandleBranchOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function);
+		[[nodiscard]] StepResult HandleConstOp(SimFrame& frame, const ir::Instr& instr) const;
+		[[nodiscard]] StepResult HandleCopyOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function) const;
+		[[nodiscard]] StepResult HandleBinaryOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function) const;
+		[[nodiscard]] StepResult HandleUnaryOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function) const;
+		[[nodiscard]] StepResult HandleCmpOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function) const;
+		[[nodiscard]] StepResult HandleJumpOp(SimFrame& frame, const ir::Instr& instr) const;
+		[[nodiscard]] StepResult HandleBranchOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function) const;
 		[[nodiscard]] StepResult HandleCallOp(SimFrame& frame, const ir::Instr& instr);
 		[[nodiscard]] StepResult HandleRetOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function);
 
-		[[nodiscard]] ValueResult ReadValue(const SimFrame& frame, const ir::Function& function, ValueId valueId) const;
-		static void WriteValue(SimFrame& frame, ValueId id, RegValue val);
+		[[nodiscard]] static ValueResult ReadValue(const SimFrame& frame, const ir::Function& function, ValueId valueId);
+		static void WriteValue(SimFrame& frame, ValueId id, RegValue newValue);
 
 		[[nodiscard]] const FunctionCache* FindFunctionCache(std::string_view name) const noexcept;
-		[[nodiscard]] const ir::Block* FindBlock(const FunctionCache& cache, BlockId id) const noexcept;
+		[[nodiscard]] static const ir::Block* FindBlock(const FunctionCache& cache, BlockId id) noexcept;
 
 		const ir::Module& m_module;
 		std::size_t m_maxSteps;
 		std::size_t m_maxCallDepth;
-		std::unordered_map<std::string_view, FunctionCache> m_functionCache{};
+		std::unordered_map<std::string_view, FunctionCache> m_functionCache;
 		SimState m_state{};
-		std::deque<SimState> m_history{}; // snapshots for time-travel
-		std::vector<RegValue> m_returns{}; // return values per call
-std::vector<TraceStep> m_steps{};   // every step of the last Run()
+		std::deque<SimState> m_history;  // snapshots for time-travel
+		std::vector<RegValue> m_returns; // return values per call
+		std::vector<TraceStep> m_steps;  // every step of the last Run()
 		bool m_done{ true };
 		std::size_t m_stepCount{ 0 };
 	};

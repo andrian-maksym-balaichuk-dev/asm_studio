@@ -18,10 +18,10 @@ namespace asmstudio
 				{
 					changed = true;
 					anyChanged = true;
-					if (fired)
+					if (fired != nullptr)
 					{
 						const std::string_view name{ pass.name };
-						if (std::find(fired->begin(), fired->end(), name) == fired->end())
+						if (std::ranges::find(*fired, name) == fired->end())
 						{
 							fired->push_back(name);
 						}
@@ -83,6 +83,6 @@ namespace asmstudio
 	{
 		const Optimizer optimizer{ MakeOptimizer(level) };
 		const bool changed{ optimizer.Run(module) };
-		return { changed, optimizer.PassCount(), optimizer.LastFiredPasses() };
+		return { .changed = changed, .passCount = optimizer.PassCount(), .firedPasses = optimizer.LastFiredPasses() };
 	}
 } // namespace asmstudio

@@ -58,7 +58,7 @@ namespace asmstudio
 		{
 			return "constant-folding";
 		}
-		[[nodiscard]] bool Run(ir::Function& function) const;
+		[[nodiscard]] static bool Run(ir::Function& function);
 	};
 	struct DeadCodeElim
 	{
@@ -66,7 +66,7 @@ namespace asmstudio
 		{
 			return "dead-code-elim";
 		}
-		[[nodiscard]] bool Run(ir::Function& function) const;
+		[[nodiscard]] static bool Run(ir::Function& function);
 	};
 	struct UnreachableBlockElim
 	{
@@ -74,7 +74,7 @@ namespace asmstudio
 		{
 			return "unreachable-block-elim";
 		}
-		[[nodiscard]] bool Run(ir::Function& function) const;
+		[[nodiscard]] static bool Run(ir::Function& function);
 	};
 	struct JumpSimplification
 	{
@@ -82,7 +82,7 @@ namespace asmstudio
 		{
 			return "jump-simplification";
 		}
-		[[nodiscard]] bool Run(ir::Function& function) const;
+		[[nodiscard]] static bool Run(ir::Function& function);
 	};
 
 	[[nodiscard]] Optimizer MakeOptimizer(OptimizationLevel level);

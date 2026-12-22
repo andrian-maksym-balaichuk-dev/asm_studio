@@ -26,7 +26,7 @@ static ir::Module LowerFn(std::string_view name, auto&& setup)
 static ValueId PushValue(ir::Function& function, DataType type, std::optional<ir::Constant> constant = std::nullopt)
 {
 	const ValueId valueId{ static_cast<std::uint32_t>(function.values.size()) };
-	function.values.push_back(ir::Value{ type, std::move(constant) });
+	function.values.push_back(ir::Value{ type, constant });
 	return valueId;
 }
 

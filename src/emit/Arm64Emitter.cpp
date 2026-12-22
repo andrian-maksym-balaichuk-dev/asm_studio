@@ -15,8 +15,8 @@ namespace asmstudio
 		{
 			static constexpr std::array KScratchRegisters{ "x9", "x10", "x11", "x12", "x13", "x14", "x15" };
 
-			std::unordered_map<uint32_t, std::string> registerMap{};
-			std::set<std::string> usedRegisters{};
+			std::unordered_map<uint32_t, std::string> registerMap;
+			std::set<std::string> usedRegisters;
 			std::size_t nextRegisterIndex{ 0 };
 
 			std::string Alloc(ValueId valueId)
@@ -76,6 +76,20 @@ namespace asmstudio
 			case ir::Op::Xor: return "eor";
 			case ir::Op::Shl: return "lsl";
 			case ir::Op::Shr: return "asr";
+			case ir::Op::Const:
+			case ir::Op::Copy:
+			case ir::Op::Mul:
+			case ir::Op::Div:
+			case ir::Op::Mod:
+			case ir::Op::Neg:
+			case ir::Op::Not:
+			case ir::Op::Cmp:
+			case ir::Op::Jmp:
+			case ir::Op::BrTrue:
+			case ir::Op::Call:
+			case ir::Op::Ret:
+			case ir::Op::Load:
+			case ir::Op::Store:
 			default: return "";
 			}
 		}
@@ -279,9 +293,15 @@ namespace asmstudio
 		auto blockIndexMap{ BuildBlockIndexMap(function) };
 		std::ostringstream outputStream{};
 
-		const std::string_view platformName{ (platform == Arm64Platform::MacOs)     ? "macOS" :
-			                                     (platform == Arm64Platform::Linux) ? "Linux" :
-			                                                                          "Windows" };
+		std::string_view platformName{ "Windows" };
+		if (platform == Arm64Platform::MacOs)
+		{
+			platformName = "macOS";
+		}
+		else if (platform == Arm64Platform::Linux)
+		{
+			platformName = "Linux";
+		}
 
 		outputStream << "// ARM64 (" << platformName << ") — fn: " << function.name << "\n";
 		outputStream << "asm volatile(\n";

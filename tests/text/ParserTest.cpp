@@ -12,42 +12,42 @@ TEST(Parser, EmptyInput)
 
 	// Then
 	EXPECT_TRUE(prog.Ok());
-	EXPECT_EQ(prog.InstructionCount(), 0u);
+	EXPECT_EQ(prog.InstructionCount(), 0U);
 }
 
 TEST(Parser, SingleRet)
 {
 	auto prog = ParseAsmRuntime("ret");
 	EXPECT_TRUE(prog.Ok());
-	EXPECT_EQ(prog.InstructionCount(), 1u);
+	EXPECT_EQ(prog.InstructionCount(), 1U);
 }
 
 TEST(Parser, ThreeInstructions)
 {
 	auto prog = ParseAsmRuntime("mov r0, 0\nadd r0, 1\nret");
 	EXPECT_TRUE(prog.Ok());
-	EXPECT_EQ(prog.InstructionCount(), 3u);
+	EXPECT_EQ(prog.InstructionCount(), 3U);
 }
 
 TEST(Parser, LabelCounted)
 {
 	auto prog = ParseAsmRuntime("loop:\n  jmp loop");
 	EXPECT_TRUE(prog.Ok());
-	EXPECT_EQ(prog.LabelCount(), 1u);
+	EXPECT_EQ(prog.LabelCount(), 1U);
 }
 
 TEST(Parser, MultipleLabels)
 {
 	auto prog = ParseAsmRuntime("start:\n  mov r0, 0\nend:\n  ret");
 	EXPECT_TRUE(prog.Ok());
-	EXPECT_EQ(prog.LabelCount(), 2u);
+	EXPECT_EQ(prog.LabelCount(), 2U);
 }
 
 TEST(Parser, CommentIgnored)
 {
 	auto prog = ParseAsmRuntime("; header comment\nmov r0, 0\nret");
 	EXPECT_TRUE(prog.Ok());
-	EXPECT_EQ(prog.InstructionCount(), 2u);
+	EXPECT_EQ(prog.InstructionCount(), 2U);
 }
 
 TEST(Parser, AllMnemonics)
@@ -60,7 +60,7 @@ TEST(Parser, AllMnemonics)
 	    "div r0, 2\n"
 	    "ret");
 	EXPECT_TRUE(prog.Ok());
-	EXPECT_EQ(prog.InstructionCount(), 6u);
+	EXPECT_EQ(prog.InstructionCount(), 6U);
 }
 
 TEST(Parser, JumpWithLabel)
@@ -86,44 +86,44 @@ TEST(Parser, MissingOperandAfterCommaProducesDiagnostic)
 
 	// Then
 	EXPECT_FALSE(program.Ok());
-	EXPECT_GT(program.DiagCount(), 0u);
+	EXPECT_GT(program.DiagCount(), 0U);
 }
 
 TEST(Parser, MissingNewlineAfterInstructionProducesDiagnostic)
 {
 	const auto program = ParseAsmRuntime("mov r0, 0 ret");
-	EXPECT_TRUE(program.DiagCount() > 0u);
+	EXPECT_TRUE(program.DiagCount() > 0U);
 }
 
 TEST(Parser, UnexpectedTokenProducesDiagnostic)
 {
 	const auto program = ParseAsmRuntime("@");
-	EXPECT_TRUE(program.DiagCount() > 0u);
+	EXPECT_TRUE(program.DiagCount() > 0U);
 }
 
 TEST(Parser, ConstexprSingleRet)
 {
 	constexpr auto Prog = ParseAsm<"ret">();
 	static_assert(Prog.Ok());
-	static_assert(Prog.InstructionCount() == 1u);
+	static_assert(Prog.InstructionCount() == 1U);
 	EXPECT_TRUE(Prog.Ok());
-	EXPECT_EQ(Prog.InstructionCount(), 1u);
+	EXPECT_EQ(Prog.InstructionCount(), 1U);
 }
 
 TEST(Parser, ConstexprThreeInstrs)
 {
 	constexpr auto Prog = ParseAsm<"mov r0, 0\nadd r0, 1\nret">();
 	static_assert(Prog.Ok());
-	static_assert(Prog.InstructionCount() == 3u);
-	EXPECT_EQ(Prog.InstructionCount(), 3u);
+	static_assert(Prog.InstructionCount() == 3U);
+	EXPECT_EQ(Prog.InstructionCount(), 3U);
 }
 
 TEST(Parser, ConstexprWithLabel)
 {
 	constexpr auto Prog = ParseAsm<"loop:\n  jmp loop">();
 	static_assert(Prog.Ok());
-	static_assert(Prog.LabelCount() == 1u);
-	EXPECT_EQ(Prog.LabelCount(), 1u);
+	static_assert(Prog.LabelCount() == 1U);
+	EXPECT_EQ(Prog.LabelCount(), 1U);
 }
 
 TEST(Parser, ParsedProgramHelpersTrackManualState)
@@ -138,8 +138,8 @@ TEST(Parser, ParsedProgramHelpersTrackManualState)
 	program.AddDiagnostic("error", 5, 2, true);
 
 	// Then
-	EXPECT_EQ(program.InstructionCount(), 1u);
-	EXPECT_EQ(program.LabelCount(), 1u);
-	EXPECT_EQ(program.DiagCount(), 2u);
+	EXPECT_EQ(program.InstructionCount(), 1U);
+	EXPECT_EQ(program.LabelCount(), 1U);
+	EXPECT_EQ(program.DiagCount(), 2U);
 	EXPECT_FALSE(program.Ok());
 }

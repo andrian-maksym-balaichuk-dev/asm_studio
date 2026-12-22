@@ -35,7 +35,7 @@ namespace asmstudio
 			[[nodiscard]] ValueId AllocValue(const DataType type, std::optional<ir::Constant> constant = {})
 			{
 				ValueId id{ m_nextValue++ };
-				m_function.values.push_back(ir::Value{ type, constant });
+				m_function.values.push_back(ir::Value{ .type = type, .constant = constant });
 				return id;
 			}
 
@@ -43,7 +43,7 @@ namespace asmstudio
 			{
 				const BlockId id{ m_nextBlock++ };
 				const std::size_t index{ m_function.blocks.size() };
-				m_function.blocks.push_back(ir::Block{ std::move(name), id, {} });
+				m_function.blocks.push_back(ir::Block{ .name = std::move(name), .id = id, .instrs = {} });
 				m_blockIndex.emplace(id.value, index);
 				return id;
 			}
@@ -248,7 +248,12 @@ namespace asmstudio
 		[[nodiscard]] BlockId LowerAssignStatement(LoweringContext& context, BlockId currentBlock, const AssignStmt& statement)
 		{
 			const ValueId newValue{ LowerExpression(context, currentBlock, statement.value) };
-			const ValueId canonicalSlot{ *context.LookupVariable(statement.target.get().Name()) };
+			const auto slot{ context.LookupVariable(statement.target.get().Name()) };
+			if (!slot)
+			{
+				throw std::logic_error("assignment to a variable of another function");
+			}
+			const ValueId canonicalSlot{ *slot };
 
 			ir::Instr copyInstruction{};
 			copyInstruction.op = ir::Op::Copy;
@@ -448,7 +453,7 @@ namespace asmstudio
 				const ir::Constant initialConstant{
 					std::visit([](auto value) -> ir::Constant { return value; }, variable->InitVariant())
 				};
-				const bool skipInitCopy{ immediatelyAssigned.count(std::string{ variable->Name() }) > 0 };
+				const bool skipInitCopy{ immediatelyAssigned.contains(std::string{ variable->Name() }) };
 
 				if (skipInitCopy)
 				{

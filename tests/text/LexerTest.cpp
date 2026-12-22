@@ -74,7 +74,7 @@ TEST(Lexer, CommentSkipped)
 	Token t = lex.Next();
 	// Comments should be either skipped or returned as Comment
 	// Either way the next meaningful token is ret (Mnemonic) or Newline then ret
-	while (t.kind == TokenKind::Comment || t.kind == TokenKind::Newline) t = lex.Next();
+	while (t.kind == TokenKind::Comment || t.kind == TokenKind::Newline) { t = lex.Next(); }
 
 	// Then
 	EXPECT_EQ(t.kind, TokenKind::Mnemonic);
@@ -119,7 +119,9 @@ TEST(Lexer, LineNumberTracked)
 
 	// Then
 	if (t.kind != TokenKind::Eof)
-		EXPECT_EQ(t.line, 2u);
+	{
+		EXPECT_EQ(t.line, 2U);
+	}
 }
 
 TEST(Lexer, UnknownIdentifierTokenizedAsUnknown)

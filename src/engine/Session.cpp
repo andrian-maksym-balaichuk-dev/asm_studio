@@ -52,7 +52,7 @@ namespace asmstudio::engine
 	{
 		Simulator simulator{ m_module };
 		return simulator.Run(function).transform([&simulator](const std::optional<RegValue> value) {
-			return RunResult{ value, simulator.Trace() };
+			return RunResult{ .value = value, .trace = simulator.Trace() };
 		});
 	}
 

@@ -157,7 +157,7 @@ TEST(Optimizer, DCEKeepsUsedValue)
 	DeadCodeElim dce;
 	bool changed = dce.Run(fn);
 	EXPECT_FALSE(changed); // v0 is used by ret, nothing to remove
-	EXPECT_EQ(fn.blocks[0].instrs.size(), 2u);
+	EXPECT_EQ(fn.blocks[0].instrs.size(), 2U);
 }
 
 TEST(Optimizer, UnreachableBlockRemoved)
@@ -181,7 +181,7 @@ TEST(Optimizer, UnreachableBlockRemoved)
 	UnreachableBlockElim ube;
 	bool changed = ube.Run(fn);
 	EXPECT_TRUE(changed);
-	EXPECT_EQ(fn.blocks.size(), 2u);
+	EXPECT_EQ(fn.blocks.size(), 2U);
 }
 
 TEST(Optimizer, JumpSimplificationFoldsTrue)
@@ -191,11 +191,11 @@ TEST(Optimizer, JumpSimplificationFoldsTrue)
 	fn.blocks.push_back(ir::Block{ "else_", BlockId{ 2 }, {} });
 
 	// v0 = const true
-	ValueId v0 = AddValue(fn, DataType::Bool, ir::Constant{ bool(true) });
+	ValueId v0 = AddValue(fn, DataType::Bool, ir::Constant{ true });
 	ir::Instr c0;
 	c0.op = ir::Op::Const;
 	c0.output = v0;
-	c0.constVal = ir::Constant{ bool(true) };
+	c0.constVal = ir::Constant{ true };
 	ir::Instr br;
 	br.op = ir::Op::BrTrue;
 	br.inputs = { v0 };
@@ -223,7 +223,7 @@ TEST(Optimizer, JumpSimplificationFoldsFalseAndClearsElseEdge)
 	fn.blocks.push_back(ir::Block{ "then", BlockId{ 1 }, {} });
 	fn.blocks.push_back(ir::Block{ "else_", BlockId{ 2 }, {} });
 
-	ValueId valueId = AddValue(fn, DataType::Bool, ir::Constant{ bool(false) });
+	ValueId valueId = AddValue(fn, DataType::Bool, ir::Constant{ false });
 	AddInstr(fn, 0, ir::Instr{ ir::Op::BrTrue, { valueId }, {}, BlockId{ 1 }, BlockId{ 2 }, {}, {}, {} });
 
 	// When
@@ -264,13 +264,13 @@ TEST(Optimizer, ModuleRunAggregatesFunctionChanges)
 TEST(Optimizer, LevelNoneHasNoPasses)
 {
 	auto opt = MakeOptimizer(OptimizationLevel::None);
-	EXPECT_EQ(opt.PassCount(), 0u);
+	EXPECT_EQ(opt.PassCount(), 0U);
 }
 
 TEST(Optimizer, LevelBasicHasPasses)
 {
 	auto opt = MakeOptimizer(OptimizationLevel::Basic);
-	EXPECT_GT(opt.PassCount(), 0u);
+	EXPECT_GT(opt.PassCount(), 0U);
 }
 
 TEST(Optimizer, LevelAggressiveHasMorePasses)

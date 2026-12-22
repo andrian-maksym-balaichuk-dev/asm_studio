@@ -22,6 +22,6 @@ namespace asmstudio
 
 	Condition Variable::Compare(const CmpKind comparisonKind, const Operand rightOperand) const
 	{
-		return Condition{ std::cref(*this), comparisonKind, rightOperand };
+		return Condition{ .leftOperand = std::cref(*this), .comparisonKind = comparisonKind, .rightOperand = rightOperand };
 	}
 } // namespace asmstudio

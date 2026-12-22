@@ -1,6 +1,7 @@
 #pragma once
 
 #include <asmstudio/support/SourceLocation.h>
+#include <cstdint>
 #include <span>
 
 #include <string>
@@ -8,7 +9,7 @@
 
 namespace asmstudio
 {
-	enum class Severity
+	enum class Severity : std::uint8_t
 	{
 		Note,
 		Warning,

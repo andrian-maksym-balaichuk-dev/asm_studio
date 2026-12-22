@@ -1,12 +1,13 @@
 #pragma once
 
 #include <asmstudio/ir/Module.h>
+#include <cstdint>
 
 #include <string>
 
 namespace asmstudio
 {
-	enum class Arm64Platform
+	enum class Arm64Platform : std::uint8_t
 	{
 		MacOs,   // Mach-O ABI: symbol prefix "_",  svc #0x80
 		Linux,   // ELF ABI:    no symbol prefix,    svc #0
@@ -15,9 +16,9 @@ namespace asmstudio
 
 	[[nodiscard]] constexpr Arm64Platform HostArm64Platform() noexcept
 	{
-#if defined(__APPLE__)
+#ifdef __APPLE__
 		return Arm64Platform::MacOs;
-#elif defined(_WIN32)
+#elifdef _WIN32
 		return Arm64Platform::Windows;
 #else
 		return Arm64Platform::Linux;

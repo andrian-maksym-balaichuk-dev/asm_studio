@@ -9,7 +9,7 @@ namespace asmstudio
 	{
 		std::uint32_t line{};
 		std::uint32_t col{};
-		std::string_view file{};
+		std::string_view file;
 	};
 
 	struct SourceRange

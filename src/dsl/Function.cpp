@@ -71,7 +71,7 @@ namespace asmstudio
 
 	void Function::Assign(Variable& target, ExprNode value)
 	{
-		PushStmt(Stmt{ AssignStmt{ std::ref(target), std::move(value) } });
+		PushStmt(Stmt{ AssignStmt{ .target = std::ref(target), .value = std::move(value) } });
 	}
 
 	void Function::Return(std::optional<ExprNode> value)
@@ -81,7 +81,7 @@ namespace asmstudio
 
 	void Function::Call(std::string_view callee, std::vector<ExprNode> arguments)
 	{
-		PushStmt(Stmt{ CallStmt{ std::string(callee), std::move(arguments) } });
+		PushStmt(Stmt{ CallStmt{ .callee = std::string(callee), .arguments = std::move(arguments) } });
 	}
 
 	std::span<const Stmt> Function::Statements() const noexcept

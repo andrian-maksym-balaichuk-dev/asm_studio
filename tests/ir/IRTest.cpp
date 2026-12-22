@@ -28,7 +28,7 @@ TEST(IR, EmptyFunctionHasEntryBlock)
 	auto mod = BuildModule("empty", [](Function&) {});
 
 	// Then
-	ASSERT_EQ(mod.functions.size(), 1u);
+	ASSERT_EQ(mod.functions.size(), 1U);
 	EXPECT_FALSE(mod.functions[0].blocks.empty());
 }
 
@@ -42,12 +42,18 @@ TEST(IR, ConstAssignCreatesConstInstr)
 	const ir::Function& irFn = mod.functions[0];
 	bool foundConst = false;
 	for (const auto& blk : irFn.blocks)
+	{
 		for (const auto& ins : blk.instrs)
+		{
 			if (ins.op == ir::Op::Const && ins.constVal)
 			{
 				if (std::holds_alternative<int64_t>(*ins.constVal) && std::get<int64_t>(*ins.constVal) == 42)
+				{
 					foundConst = true;
+				}
 			}
+		}
+	}
 	// Then
 	EXPECT_TRUE(foundConst);
 }
@@ -58,9 +64,15 @@ TEST(IR, ReturnEmitsRetInstr)
 	const ir::Function& irFn = mod.functions[0];
 	bool foundRet = false;
 	for (const auto& blk : irFn.blocks)
+	{
 		for (const auto& ins : blk.instrs)
+		{
 			if (ins.op == ir::Op::Ret)
+			{
 				foundRet = true;
+			}
+		}
+	}
 	EXPECT_TRUE(foundRet);
 }
 
@@ -73,7 +85,7 @@ TEST(IR, WhileLoopCreatesMultipleBlocks)
 	});
 	const ir::Function& irFn = mod.functions[0];
 	// while → at least 3 blocks: entry, cond/body, after
-	EXPECT_GE(irFn.blocks.size(), 3u);
+	EXPECT_GE(irFn.blocks.size(), 3U);
 }
 
 TEST(IR, IfStmtCreatesBrTrueInstr)
@@ -86,9 +98,15 @@ TEST(IR, IfStmtCreatesBrTrueInstr)
 	const ir::Function& irFn = mod.functions[0];
 	bool foundBranch = false;
 	for (const auto& blk : irFn.blocks)
+	{
 		for (const auto& ins : blk.instrs)
+		{
 			if (ins.op == ir::Op::BrTrue)
+			{
 				foundBranch = true;
+			}
+		}
+	}
 	EXPECT_TRUE(foundBranch);
 }
 

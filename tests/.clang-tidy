@@ -1,0 +1,8 @@
+# GoogleTest's ASSERT_* is invisible to these checks, and hand-built IR reads best positionally.
+InheritParentConfig: true
+Checks: >
+  -bugprone-unchecked-optional-access,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -modernize-use-designated-initializers,
+  -readability-static-accessed-through-instance

@@ -3,6 +3,7 @@
 #include <asmstudio/cli/ConsoleRenderer.h>
 
 #include <array>
+#include <cstddef>
 #include <format>
 #include <fstream>
 #include <istream>
@@ -15,11 +16,10 @@ namespace asmstudio::cli
 {
 	namespace
 	{
-		constexpr std::size_t MaxSourceBytes{ 64 * 1024 };
+		constexpr std::size_t MaxSourceBytes{ std::size_t{ 64 } * 1024 };
 
 		template <typename T, std::size_t N>
-		[[nodiscard]] std::optional<T> Lookup(const std::array<std::pair<std::string_view, T>, N>& table,
-		                                      const std::string_view name)
+		[[nodiscard]] std::optional<T> Lookup(const std::array<std::pair<std::string_view, T>, N>& table, const std::string_view name)
 		{
 			for (const auto& [key, value] : table)
 			{
@@ -160,8 +160,7 @@ namespace asmstudio::cli
 
 		switch (options.command)
 		{
-		case Command::Run:
-		{
+		case Command::Run: {
 			const auto result{ session->Run(options.function) };
 			if (!result)
 			{

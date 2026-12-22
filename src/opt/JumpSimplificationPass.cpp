@@ -3,7 +3,7 @@
 
 namespace asmstudio
 {
-	[[nodiscard]] bool JumpSimplification::Run(ir::Function& function) const
+	[[nodiscard]] bool JumpSimplification::Run(ir::Function& function)
 	{
 		bool changed{ false };
 
@@ -31,7 +31,7 @@ namespace asmstudio
 				const bool taken{ std::visit(
 					Overloaded{
 					    [](int64_t value) noexcept -> bool { return value != 0; },
-					    [](uint64_t value) noexcept -> bool { return value != 0u; },
+					    [](uint64_t value) noexcept -> bool { return value != 0U; },
 					    [](double value) noexcept -> bool { return value != 0.0; },
 					    [](bool value) noexcept -> bool { return value; },
 					},

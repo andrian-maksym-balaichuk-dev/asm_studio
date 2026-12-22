@@ -28,7 +28,7 @@ namespace
 	ValueId AppendValue(ir::Function& function, DataType dataType, std::optional<ir::Constant> constant = std::nullopt)
 	{
 		const ValueId valueId{ static_cast<std::uint32_t>(function.values.size()) };
-		function.values.push_back(ir::Value{ dataType, std::move(constant) });
+		function.values.push_back(ir::Value{ dataType, constant });
 		return valueId;
 	}
 

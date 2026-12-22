@@ -30,7 +30,7 @@ namespace asmstudio
 	// Enumerations.
 	// ---------------------------------------------------------------------------
 
-	enum class DataType
+	enum class DataType : std::uint8_t
 	{
 		Int8,
 		Int16,
@@ -47,7 +47,7 @@ namespace asmstudio
 		Void,
 	};
 
-	enum class OptimizationLevel
+	enum class OptimizationLevel : std::uint8_t
 	{
 		None,
 		Basic,
@@ -55,7 +55,7 @@ namespace asmstudio
 		Experimental,
 	};
 
-	enum class BinOp
+	enum class BinOp : std::uint8_t
 	{
 		Add,
 		Sub,
@@ -69,14 +69,14 @@ namespace asmstudio
 		Shr,
 	};
 
-	enum class UnaryOp
+	enum class UnaryOp : std::uint8_t
 	{
 		Neg,
 		Not,
 		BitNot,
 	};
 
-	enum class CmpKind
+	enum class CmpKind : std::uint8_t
 	{
 		Lt,
 		Le,
@@ -100,7 +100,9 @@ namespace asmstudio
 		case DataType::UInt64:
 		case DataType::Bool:
 		case DataType::Ptr: return true;
-		default: return false;
+		case DataType::Float32:
+		case DataType::Float64:
+		case DataType::Void: return false;
 		}
 	}
 

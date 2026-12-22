@@ -1,3 +1,8 @@
+# Off on purpose:
+#   bugprone-exception-escape: fires on std::visit and in-range substr in noexcept functions.
+#   avoid-const-or-ref-data-members: non-owning views of a module are deliberate.
+#   constant-array-index, pointer-arithmetic: indices are bounds checked; std::from_chars needs pointers.
+#   function-cognitive-complexity: the parser, folder and ARM64 emitter are long switches not yet split.
 Checks: >
   -*,
   bugprone-*,
@@ -13,7 +18,12 @@ Checks: >
   performance-*,
   readability-*,
   -readability-magic-numbers,
-  -readability-identifier-length
+  -readability-identifier-length,
+  -bugprone-exception-escape,
+  -cppcoreguidelines-avoid-const-or-ref-data-members,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  -readability-function-cognitive-complexity
 WarningsAsErrors: '*'
 HeaderFilterRegex: 'include/asmstudio/.*'
 CheckOptions:

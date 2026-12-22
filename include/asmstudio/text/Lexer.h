@@ -17,14 +17,7 @@ namespace asmstudio::text
 
 	[[nodiscard]] constexpr bool IsMnemonic(std::string_view word) noexcept
 	{
-		for (const auto mnemonic : KnownMnemonics)
-		{
-			if (mnemonic == word)
-			{
-				return true;
-			}
-		}
-		return false;
+		return std::ranges::any_of(KnownMnemonics, [word](const std::string_view mnemonic) { return mnemonic == word; });
 	}
 
 	[[nodiscard]] constexpr bool IsRegister(std::string_view word) noexcept
@@ -42,7 +35,7 @@ namespace asmstudio::text
 		}
 
 		std::size_t num = 0;
-		for (std::size_t i = 1; i < word.size(); ++i) { num = num * 10 + static_cast<std::size_t>(word[i] - '0'); }
+		for (std::size_t i = 1; i < word.size(); ++i) { num = (num * 10) + static_cast<std::size_t>(word[i] - '0'); }
 
 		return num <= 15;
 	}
@@ -50,9 +43,7 @@ namespace asmstudio::text
 	class Lexer
 	{
 	public:
-		[[nodiscard]] constexpr explicit Lexer(std::string_view source) noexcept
-		: m_src{ source }, m_pos{ 0 }, m_line{ 1 }, m_col{ 1 }
-		{}
+		[[nodiscard]] constexpr explicit Lexer(std::string_view source) noexcept : m_src{ source } {}
 
 		[[nodiscard]] constexpr Token Next() noexcept
 		{
@@ -145,7 +136,7 @@ namespace asmstudio::text
 
 		[[nodiscard]] constexpr Token MakeToken(const TokenKind kind, std::string_view text) const noexcept
 		{
-			return Token{ kind, text, m_line, m_col };
+			return Token{ .kind = kind, .text = text, .line = m_line, .col = m_col };
 		}
 
 		[[nodiscard]] constexpr Token Advance(TokenKind kind) noexcept
@@ -173,7 +164,10 @@ namespace asmstudio::text
 				++m_col;
 			}
 
-			return Token{ TokenKind::Immediate, m_src.substr(startPosition, m_pos - startPosition), m_line, startColumn };
+			return Token{ .kind = TokenKind::Immediate,
+				          .text = m_src.substr(startPosition, m_pos - startPosition),
+				          .line = m_line,
+				          .col = startColumn };
 		}
 
 		[[nodiscard]] constexpr Token LexWord() noexcept
@@ -197,24 +191,24 @@ namespace asmstudio::text
 			{
 				m_pos = peek + 1;
 				m_col = startColumn + static_cast<std::uint32_t>(m_pos - startPosition);
-				return Token{ TokenKind::Label, word, m_line, startColumn };
+				return Token{ .kind = TokenKind::Label, .text = word, .line = m_line, .col = startColumn };
 			}
 
 			if (IsRegister(word))
 			{
-				return Token{ TokenKind::Register, word, m_line, startColumn };
+				return Token{ .kind = TokenKind::Register, .text = word, .line = m_line, .col = startColumn };
 			}
 			if (IsMnemonic(word))
 			{
-				return Token{ TokenKind::Mnemonic, word, m_line, startColumn };
+				return Token{ .kind = TokenKind::Mnemonic, .text = word, .line = m_line, .col = startColumn };
 			}
 
-			return Token{ TokenKind::Unknown, word, m_line, startColumn };
+			return Token{ .kind = TokenKind::Unknown, .text = word, .line = m_line, .col = startColumn };
 		}
 
 		std::string_view m_src;
-		std::size_t m_pos;
-		std::uint32_t m_line;
-		std::uint32_t m_col;
+		std::size_t m_pos{ 0 };
+		std::uint32_t m_line{ 1 };
+		std::uint32_t m_col{ 1 };
 	};
 } // namespace asmstudio::text

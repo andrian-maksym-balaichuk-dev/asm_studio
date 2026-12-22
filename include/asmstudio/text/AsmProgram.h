@@ -71,7 +71,9 @@ namespace asmstudio::text
 		{
 			if (instructionCountValue < MaxInstructions)
 			{
-				instructions[instructionCountValue++] = { mnemonic, firstOperand, secondOperand, line };
+				instructions[instructionCountValue++] = {
+					.mnemonic = mnemonic, .firstOperand = firstOperand, .secondOperand = secondOperand, .line = line
+				};
 			}
 			else
 			{
@@ -83,7 +85,7 @@ namespace asmstudio::text
 		{
 			if (labelCountValue < MaxLabels)
 			{
-				labels[labelCountValue++] = { name, instructionIndex };
+				labels[labelCountValue++] = { .name = name, .instructionIndex = instructionIndex };
 			}
 			else
 			{
@@ -95,7 +97,7 @@ namespace asmstudio::text
 		{
 			if (diagnosticCountValue < MaxDiagnostics)
 			{
-				diagnostics[diagnosticCountValue++] = { message, line, col, isError };
+				diagnostics[diagnosticCountValue++] = { .message = message, .line = line, .col = col, .isError = isError };
 			}
 		}
 	};

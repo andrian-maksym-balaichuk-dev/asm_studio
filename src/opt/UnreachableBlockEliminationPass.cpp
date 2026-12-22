@@ -21,7 +21,7 @@ namespace asmstudio
 				worklist.pop_back();
 
 				const ir::Block* currentBlock{ function.FindBlock(currentBlockId) };
-				if (!currentBlock)
+				if (currentBlock == nullptr)
 				{
 					continue;
 				}
@@ -51,7 +51,7 @@ namespace asmstudio
 
 	} // namespace
 
-	[[nodiscard]] bool UnreachableBlockElim::Run(ir::Function& function) const
+	[[nodiscard]] bool UnreachableBlockElim::Run(ir::Function& function)
 	{
 		if (function.blocks.empty())
 		{
@@ -62,7 +62,7 @@ namespace asmstudio
 		const auto previousBlockCount{ function.blocks.size() };
 
 		std::erase_if(function.blocks, [&](const ir::Block& block) {
-			return reachableBlockIds.find(block.id.value) == reachableBlockIds.end();
+			return !reachableBlockIds.contains(block.id.value);
 		});
 
 		const bool changed{ function.blocks.size() != previousBlockCount };

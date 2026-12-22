@@ -118,6 +118,17 @@ namespace asmstudio
 					{
 						return leftArg;
 					}
+				case ir::Op::Const:
+				case ir::Op::Copy:
+				case ir::Op::Neg:
+				case ir::Op::Not:
+				case ir::Op::Cmp:
+				case ir::Op::Jmp:
+				case ir::Op::BrTrue:
+				case ir::Op::Call:
+				case ir::Op::Ret:
+				case ir::Op::Load:
+				case ir::Op::Store:
 				default: return leftArg;
 				}
 			}
@@ -215,7 +226,7 @@ namespace asmstudio
 	std::expected<std::optional<RegValue>, SimError> Simulator::Run(std::string_view functionName)
 	{
 		const FunctionCache* functionCache{ FindFunctionCache(functionName) };
-		if (!functionCache || !functionCache->function)
+		if ((functionCache == nullptr) || (functionCache->function == nullptr))
 		{
 			return std::unexpected(SimError::UnknownFunction);
 		}
@@ -228,7 +239,7 @@ namespace asmstudio
 		SimFrame initialFrame{};
 		initialFrame.functionName = std::string{ function.name };
 		initialFrame.values.resize(function.values.size());
-		initialFrame.block = function.EntryBlock() ? function.EntryBlock()->id : BlockId{ 0 };
+		initialFrame.block = (function.EntryBlock() != nullptr) ? function.EntryBlock()->id : BlockId{ 0 };
 		initialFrame.pc = 0;
 		m_state.callStack.push_back(std::move(initialFrame));
 
@@ -301,7 +312,7 @@ namespace asmstudio
 		return (it != m_functionCache.end()) ? &it->second : nullptr;
 	}
 
-	const ir::Block* Simulator::FindBlock(const FunctionCache& cache, BlockId id) const noexcept
+	const ir::Block* Simulator::FindBlock(const FunctionCache& cache, BlockId id) noexcept
 	{
 		const auto blockIt{ cache.blockIndexById.find(id) };
 		if (blockIt == cache.blockIndexById.end() || blockIt->second >= cache.function->blocks.size())
@@ -311,11 +322,14 @@ namespace asmstudio
 		return &cache.function->blocks[blockIt->second];
 	}
 
-	Simulator::ValueResult Simulator::ReadValue(const SimFrame& frame, const ir::Function& function, ValueId valueId) const
+	Simulator::ValueResult Simulator::ReadValue(const SimFrame& frame, const ir::Function& function, ValueId valueId)
 	{
-		if (valueId.value < frame.values.size() && frame.values[valueId.value].has_value())
+		if (valueId.value < frame.values.size())
 		{
-			return *frame.values[valueId.value];
+			if (const auto& held{ frame.values[valueId.value] })
+			{
+				return *held;
+			}
 		}
 
 		if (valueId.value < function.values.size())
@@ -335,7 +349,7 @@ namespace asmstudio
 		{
 			frame.values.resize(valueId.value + 1U);
 		}
-		frame.values[valueId.value] = std::move(newValue);
+		frame.values[valueId.value] = newValue;
 	}
 
 	Simulator::StepResult Simulator::StepOne()
@@ -352,14 +366,14 @@ namespace asmstudio
 
 		SimFrame& frame{ m_state.callStack.back() };
 		const FunctionCache* functionCache{ FindFunctionCache(frame.functionName) };
-		if (!functionCache || !functionCache->function)
+		if ((functionCache == nullptr) || (functionCache->function == nullptr))
 		{
 			return std::unexpected(SimError::UnknownFunction);
 		}
 		const ir::Function& function{ *functionCache->function };
 
 		const ir::Block* currentBlock{ FindBlock(*functionCache, frame.block) };
-		if (!currentBlock)
+		if (currentBlock == nullptr)
 		{
 			return std::unexpected(SimError::UnreachableInstruction);
 		}
@@ -405,7 +419,7 @@ namespace asmstudio
 		return !m_done;
 	}
 
-	Simulator::StepResult Simulator::HandleConstOp(SimFrame& frame, const ir::Instr& instruction)
+	Simulator::StepResult Simulator::HandleConstOp(SimFrame& frame, const ir::Instr& instruction) const
 	{
 		if (instruction.output && instruction.constVal)
 		{
@@ -414,7 +428,7 @@ namespace asmstudio
 		return !m_done;
 	}
 
-	Simulator::StepResult Simulator::HandleCopyOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
+	Simulator::StepResult Simulator::HandleCopyOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function) const
 	{
 		if (instruction.inputs.empty() || !instruction.output)
 		{
@@ -429,7 +443,7 @@ namespace asmstudio
 		return !m_done;
 	}
 
-	Simulator::StepResult Simulator::HandleBinaryOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
+	Simulator::StepResult Simulator::HandleBinaryOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function) const
 	{
 		static constexpr std::size_t KBinaryInputCount{ 2 };
 		if (instruction.inputs.size() < KBinaryInputCount || !instruction.output)
@@ -456,7 +470,7 @@ namespace asmstudio
 		return !m_done;
 	}
 
-	Simulator::StepResult Simulator::HandleUnaryOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
+	Simulator::StepResult Simulator::HandleUnaryOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function) const
 	{
 		if (instruction.inputs.empty() || !instruction.output)
 		{
@@ -474,7 +488,9 @@ namespace asmstudio
 		{
 			unaryResult = std::visit(
 			    Overloaded{
-			        [](int64_t value) noexcept -> RegValue { return static_cast<int64_t>(0U - static_cast<uint64_t>(value)); },
+			        [](int64_t value) noexcept -> RegValue {
+				        return static_cast<int64_t>(0U - static_cast<uint64_t>(value));
+			        },
 			        [](uint64_t value) noexcept -> RegValue {
 				        return static_cast<uint64_t>(-static_cast<int64_t>(value));
 			        },
@@ -498,7 +514,7 @@ namespace asmstudio
 		return !m_done;
 	}
 
-	Simulator::StepResult Simulator::HandleCmpOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
+	Simulator::StepResult Simulator::HandleCmpOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function) const
 	{
 		static constexpr std::size_t KBinaryInputCount{ 2 };
 		if (instruction.inputs.size() < KBinaryInputCount || !instruction.output || !instruction.cmpKind)
@@ -521,7 +537,7 @@ namespace asmstudio
 		return !m_done;
 	}
 
-	Simulator::StepResult Simulator::HandleJumpOp(SimFrame& frame, const ir::Instr& instruction)
+	Simulator::StepResult Simulator::HandleJumpOp(SimFrame& frame, const ir::Instr& instruction) const
 	{
 		if (!instruction.trueTarget)
 		{
@@ -532,7 +548,7 @@ namespace asmstudio
 		return !m_done;
 	}
 
-	Simulator::StepResult Simulator::HandleBranchOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
+	Simulator::StepResult Simulator::HandleBranchOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function) const
 	{
 		if (instruction.inputs.empty())
 		{
@@ -575,7 +591,7 @@ namespace asmstudio
 		}
 
 		const FunctionCache* calleeCache{ FindFunctionCache(*instruction.callee) };
-		if (!calleeCache || !calleeCache->function)
+		if ((calleeCache == nullptr) || (calleeCache->function == nullptr))
 		{
 			return std::unexpected(SimError::UnknownFunction);
 		}
@@ -584,7 +600,7 @@ namespace asmstudio
 		SimFrame calleeFrame{};
 		calleeFrame.functionName = calleeFunction.name;
 		calleeFrame.values.resize(calleeFunction.values.size());
-		calleeFrame.block = calleeFunction.EntryBlock() ? calleeFunction.EntryBlock()->id : BlockId{ 0 };
+		calleeFrame.block = (calleeFunction.EntryBlock() != nullptr) ? calleeFunction.EntryBlock()->id : BlockId{ 0 };
 		calleeFrame.pc = 0;
 		m_state.callStack.push_back(std::move(calleeFrame));
 		return !m_done;

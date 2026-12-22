@@ -11,8 +11,7 @@ namespace asmstudio::cli
 		{
 			for (const TraceStep& step : result.trace)
 			{
-				out << std::format("step {:>4}  fn={} block={} pc={}\n", step.step, step.function, step.block.value,
-				                   step.pc);
+				out << std::format("step {:>4}  fn={} block={} pc={}\n", step.step, step.function, step.block.value, step.pc);
 			}
 		}
 		out << engine::ValueText(result.value) << '\n';

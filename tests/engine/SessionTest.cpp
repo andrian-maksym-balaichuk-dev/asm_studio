@@ -7,9 +7,8 @@ using namespace asmstudio;
 
 namespace
 {
-	constexpr std::string_view SumLoop{
-		"loop:\n cmp r0, 10\n jge done\n add r1, r0\n add r0, 1\n jmp loop\ndone:\n ret r1"
-	};
+	constexpr std::string_view SumLoop{ "loop:\n cmp r0, 10\n jge done\n add r1, r0\n add r0, 1\n jmp loop\ndone:\n "
+		                                "ret r1" };
 }
 
 TEST(Session, ResultIsTheSameAtEveryOptimizationLevel)

@@ -85,9 +85,6 @@ TEST(TextLowering, RejectsBadInputWithALineNumber)
 TEST(TextLowering, RejectsMoreInstructionsThanTheLimit)
 {
 	std::string source{};
-	for (int i{ 0 }; i < 257; ++i)
-	{
-		source += "add r0, 1\n";
-	}
+	for (int i{ 0 }; i < 257; ++i) { source += "add r0, 1\n"; }
 	EXPECT_NE(ErrorsOf(source).find("too many instructions"), std::string::npos);
 }

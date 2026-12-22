@@ -40,7 +40,7 @@ TEST(Expr, ConstUInt64)
 {
 	auto e = Expr(uint64_t(99));
 	EXPECT_TRUE(std::holds_alternative<ConstExpr>(e));
-	EXPECT_EQ(std::get<uint64_t>(std::get<ConstExpr>(e).value), 99u);
+	EXPECT_EQ(std::get<uint64_t>(std::get<ConstExpr>(e).value), 99U);
 }
 
 TEST(Expr, VarRef)
@@ -128,7 +128,7 @@ TEST(Stmt, AssignCollected)
 	fn.Assign(x, Expr(int64_t(42)));
 
 	// Then
-	EXPECT_EQ(fn.Statements().size(), 1u);
+	EXPECT_EQ(fn.Statements().size(), 1U);
 	EXPECT_TRUE(std::holds_alternative<AssignStmt>(fn.Statements()[0].Node()));
 }
 
@@ -136,8 +136,8 @@ TEST(Stmt, ReturnNoValue)
 {
 	Function fn("test");
 	fn.Return();
-	EXPECT_EQ(fn.Statements().size(), 1u);
-	auto& rs = std::get<ReturnStmt>(fn.Statements()[0].Node());
+	EXPECT_EQ(fn.Statements().size(), 1U);
+	const auto& rs = std::get<ReturnStmt>(fn.Statements()[0].Node());
 	EXPECT_FALSE(rs.value.has_value());
 }
 
@@ -145,7 +145,7 @@ TEST(Stmt, ReturnWithValue)
 {
 	Function fn("test");
 	fn.Return(Expr(int64_t(0)));
-	auto& rs = std::get<ReturnStmt>(fn.Statements()[0].Node());
+	const auto& rs = std::get<ReturnStmt>(fn.Statements()[0].Node());
 	EXPECT_TRUE(rs.value.has_value());
 }
 
@@ -153,9 +153,9 @@ TEST(Stmt, Call)
 {
 	Function fn("test");
 	fn.Call("helper", { Expr(int64_t(1)) });
-	auto& cs = std::get<CallStmt>(fn.Statements()[0].Node());
+	const auto& cs = std::get<CallStmt>(fn.Statements()[0].Node());
 	EXPECT_EQ(cs.callee, "helper");
-	EXPECT_EQ(cs.arguments.size(), 1u);
+	EXPECT_EQ(cs.arguments.size(), 1U);
 }
 
 TEST(Stmt, WhileLoop)
@@ -163,9 +163,9 @@ TEST(Stmt, WhileLoop)
 	Function fn("test");
 	Variable& i = fn.CreateInt("i", 0);
 	fn.WhileLoop(i < int64_t(10), [&] { fn.Assign(i, Add(Expr(i), Expr(int64_t(1)))); });
-	EXPECT_EQ(fn.Statements().size(), 1u);
-	auto& ws = std::get<WhileStmt>(fn.Statements()[0].Node());
-	EXPECT_EQ(ws.body.size(), 1u);
+	EXPECT_EQ(fn.Statements().size(), 1U);
+	const auto& ws = std::get<WhileStmt>(fn.Statements()[0].Node());
+	EXPECT_EQ(ws.body.size(), 1U);
 }
 
 TEST(Stmt, IfStmt)
@@ -173,9 +173,9 @@ TEST(Stmt, IfStmt)
 	Function fn("test");
 	Variable& x = fn.CreateInt("x", 0);
 	fn.If(x == int64_t(0), [&] { fn.Assign(x, Expr(int64_t(1))); });
-	EXPECT_EQ(fn.Statements().size(), 1u);
-	auto& is = std::get<IfStmt>(fn.Statements()[0].Node());
-	EXPECT_EQ(is.thenBody.size(), 1u);
+	EXPECT_EQ(fn.Statements().size(), 1U);
+	const auto& is = std::get<IfStmt>(fn.Statements()[0].Node());
+	EXPECT_EQ(is.thenBody.size(), 1U);
 	EXPECT_TRUE(is.elseBody.empty());
 }
 
@@ -184,10 +184,10 @@ TEST(Stmt, IfElse)
 	Function fn("test");
 	Variable& x = fn.CreateInt("x", 5);
 	fn.IfElse(x > int64_t(0), [&] { fn.Assign(x, Expr(int64_t(1))); }, [&] { fn.Assign(x, Expr(int64_t(-1))); });
-	EXPECT_EQ(fn.Statements().size(), 1u);
-	auto& is = std::get<IfStmt>(fn.Statements()[0].Node());
-	EXPECT_EQ(is.thenBody.size(), 1u);
-	EXPECT_EQ(is.elseBody.size(), 1u);
+	EXPECT_EQ(fn.Statements().size(), 1U);
+	const auto& is = std::get<IfStmt>(fn.Statements()[0].Node());
+	EXPECT_EQ(is.thenBody.size(), 1U);
+	EXPECT_EQ(is.elseBody.size(), 1U);
 }
 
 TEST(Stmt, NestedWhile)
@@ -199,9 +199,9 @@ TEST(Stmt, NestedWhile)
 		fn.WhileLoop(j < int64_t(3), [&] { fn.Assign(j, Add(Expr(j), Expr(int64_t(1)))); });
 		fn.Assign(i, Add(Expr(i), Expr(int64_t(1))));
 	});
-	EXPECT_EQ(fn.Statements().size(), 1u);
-	auto& outer = std::get<WhileStmt>(fn.Statements()[0].Node());
-	EXPECT_EQ(outer.body.size(), 2u);
+	EXPECT_EQ(fn.Statements().size(), 1U);
+	const auto& outer = std::get<WhileStmt>(fn.Statements()[0].Node());
+	EXPECT_EQ(outer.body.size(), 2U);
 	EXPECT_TRUE(std::holds_alternative<WhileStmt>(outer.body[0].Node()));
 }
 

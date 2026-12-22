@@ -4,6 +4,7 @@
 #include <asmstudio/opt/Optimizer.h>
 #include <asmstudio/sim/Simulator.h>
 #include <asmstudio/support/Diagnostic.h>
+#include <cstdint>
 
 #include <expected>
 #include <optional>
@@ -13,7 +14,7 @@
 
 namespace asmstudio::engine
 {
-	enum class Target
+	enum class Target : std::uint8_t
 	{
 		Pseudo,
 		Arm64,

@@ -37,9 +37,9 @@ TEST(Condition, VarLeVar)
 	EXPECT_EQ(c.comparisonKind, CmpKind::Le);
 	EXPECT_TRUE(std::holds_alternative<std::reference_wrapper<const Variable>>(c.leftOperand));
 	EXPECT_TRUE(std::holds_alternative<std::reference_wrapper<const Variable>>(c.rightOperand));
-	auto& leftOperandReference = std::get<std::reference_wrapper<const Variable>>(c.leftOperand).get();
+	const auto& leftOperandReference = std::get<std::reference_wrapper<const Variable>>(c.leftOperand).get();
 	EXPECT_EQ(leftOperandReference.Name(), "a");
-	auto& rightOperandReference = std::get<std::reference_wrapper<const Variable>>(c.rightOperand).get();
+	const auto& rightOperandReference = std::get<std::reference_wrapper<const Variable>>(c.rightOperand).get();
 	EXPECT_EQ(rightOperandReference.Name(), "b");
 }
 

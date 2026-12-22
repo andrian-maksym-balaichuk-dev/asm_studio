@@ -65,18 +65,12 @@ namespace asmstudio::text
 			{
 				// The entry block only initialises, so a jump back to the first line does not reset registers.
 				const std::size_t entry{ AddBlock("entry") };
-				for (ValueId& slot : m_registers)
-				{
-					slot = NewValue();
-				}
+				for (ValueId& slot : m_registers) { slot = NewValue(); }
 				m_compareLeft = NewValue();
 				m_compareRight = NewValue();
 
 				CreateLabelBlocks();
-				for (const ValueId slot : m_registers)
-				{
-					Copy(Constant(0, entry), slot, entry);
-				}
+				for (const ValueId slot : m_registers) { Copy(Constant(0, entry), slot, entry); }
 				const ValueId zero{ Constant(0, entry) };
 				Copy(zero, m_compareLeft, entry);
 				Copy(zero, m_compareRight, entry);
@@ -85,7 +79,7 @@ namespace asmstudio::text
 				bool terminated{ false };
 				for (std::size_t index{ 0 }; index < m_program.InstructionCount(); ++index)
 				{
-					terminated = EnterBlockAt(index, terminated);
+					static_cast<void>(EnterBlockAt(index, terminated));
 					terminated = LowerInstruction(m_program.instructions[index]);
 				}
 				// A label after the last instruction, or a fall off the end, returns r0.
@@ -131,8 +125,7 @@ namespace asmstudio::text
 					}
 					// Labels on the same instruction share one block.
 					const auto found{ m_blockAt.find(label.instructionIndex) };
-					const std::size_t block{ (found != m_blockAt.end()) ? found->second
-						                                                : AddBlock(std::string{ label.name }) };
+					const std::size_t block{ (found != m_blockAt.end()) ? found->second : AddBlock(std::string{ label.name }) };
 					m_blockAt.emplace(label.instructionIndex, block);
 					m_labels.emplace(label.name, block);
 				}
@@ -227,13 +220,15 @@ namespace asmstudio::text
 				}
 				std::int64_t value{};
 				const auto* const end{ operand.data() + operand.size() };
+				// NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): from_chars takes the end pointer.
 				const auto [last, error]{ std::from_chars(operand.data(), end, value) };
 				if ((error == std::errc{}) && (last == end) && !operand.empty())
 				{
 					return Constant(value, m_current);
 				}
-				Error(instruction.line, std::format("'{}': expected a register r0-r15 or a 64-bit integer, got '{}'",
-				                                    instruction.mnemonic, operand));
+				Error(
+				    instruction.line,
+				    std::format("'{}': expected a register r0-r15 or a 64-bit integer, got '{}'", instruction.mnemonic, operand));
 				return std::nullopt;
 			}
 
@@ -242,8 +237,7 @@ namespace asmstudio::text
 				const auto found{ m_labels.find(instruction.firstOperand) };
 				if (found == m_labels.end() || !instruction.secondOperand.empty())
 				{
-					Error(instruction.line, std::format("'{}': unknown label '{}'", instruction.mnemonic,
-					                                    instruction.firstOperand));
+					Error(instruction.line, std::format("'{}': unknown label '{}'", instruction.mnemonic, instruction.firstOperand));
 					return std::nullopt;
 				}
 				return found->second;
@@ -368,8 +362,8 @@ namespace asmstudio::text
 			for (std::size_t i{ 0 }; i < program.DiagCount(); ++i)
 			{
 				const ParseDiagnostic& found{ program.diagnostics[i] };
-				diagnostics.Emit(Severity::Error, std::string{ found.message },
-				                 SourceRange{ .line = found.line, .col = found.col });
+				diagnostics.Emit(
+				    Severity::Error, std::string{ found.message }, SourceRange{ .line = found.line, .col = found.col });
 			}
 			return std::unexpected(std::move(diagnostics));
 		}

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <asmstudio/support/Types.h>
+#include <cstdint>
 
 #include <functional>
 #include <optional>
@@ -13,7 +14,7 @@ namespace asmstudio::ir
 {
 	using Constant = std::variant<int64_t, std::uint64_t, double, bool>;
 
-	enum class Op
+	enum class Op : std::uint8_t
 	{
 		Const, // output = constant
 		Copy,  // output = input[0]
@@ -82,7 +83,16 @@ namespace asmstudio::ir
 		case Op::Xor:
 		case Op::Shl:
 		case Op::Shr: return true;
-		default: return false;
+		case Op::Const:
+		case Op::Copy:
+		case Op::Not:
+		case Op::Cmp:
+		case Op::Jmp:
+		case Op::BrTrue:
+		case Op::Call:
+		case Op::Ret:
+		case Op::Load:
+		case Op::Store: return false;
 		}
 	}
 

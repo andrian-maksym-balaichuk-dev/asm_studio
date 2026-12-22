@@ -26,7 +26,7 @@ TEST(DiagnosticBag, EmitNote)
 	bag.Emit(Severity::Note, "just a note");
 	EXPECT_FALSE(bag.Empty());
 	EXPECT_FALSE(bag.HasErrors());
-	EXPECT_EQ(bag.All().size(), 1u);
+	EXPECT_EQ(bag.All().size(), 1U);
 	EXPECT_EQ(bag.All()[0].message, "just a note");
 	EXPECT_EQ(bag.All()[0].severity, Severity::Note);
 }
@@ -64,7 +64,7 @@ TEST(DiagnosticBag, MultipleEntries)
 	bag.Emit(Severity::Error, "third");
 
 	// Then
-	EXPECT_EQ(bag.All().size(), 3u);
+	EXPECT_EQ(bag.All().size(), 3U);
 	EXPECT_TRUE(bag.HasErrors());
 }
 
@@ -97,5 +97,5 @@ TEST(DiagnosticBag, PrintIncludesLineColWhenSet)
 	bag.Emit(Severity::Warning, "missing newline", SourceRange{ .line = 10, .col = 5, .length = 1 });
 	const std::string text{ bag.ToString() };
 	EXPECT_NE(text.find("10"), std::string::npos);
-	EXPECT_NE(text.find("5"), std::string::npos);
+	EXPECT_NE(text.find('5'), std::string::npos);
 }

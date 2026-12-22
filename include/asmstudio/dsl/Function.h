@@ -30,7 +30,7 @@ namespace asmstudio
 		Variable& CreateInt64(std::string name, int64_t initialValue = 0);
 		Variable& CreateUInt32(std::string name, uint32_t initialValue = 0);
 		Variable& CreateUInt64(std::string name, uint64_t initialValue = 0);
-		Variable& CreateFloat(std::string name, float initialValue = 0.f);
+		Variable& CreateFloat(std::string name, float initialValue = 0.F);
 		Variable& CreateDouble(std::string name, double initialValue = 0.0);
 		Variable& CreateBool(std::string name, bool initialValue = false);
 		Variable& CreatePtr(std::string name, uint64_t initialAddress = 0);
@@ -46,7 +46,7 @@ namespace asmstudio
 			m_currentBody = std::ref(bodyStmts);
 			body();
 			m_currentBody = std::ref(prev);
-			PushStmt(Stmt{ WhileStmt{ cond, std::move(bodyStmts) } });
+			PushStmt(Stmt{ WhileStmt{ .condition = cond, .body = std::move(bodyStmts) } });
 		}
 
 		void If(Condition cond, std::invocable auto&& thenBody)
@@ -64,7 +64,7 @@ namespace asmstudio
 			m_currentBody = std::ref(elseStmts);
 			elseBody();
 			m_currentBody = std::ref(prev);
-			PushStmt(Stmt{ IfStmt{ cond, std::move(thenStmts), std::move(elseStmts) } });
+			PushStmt(Stmt{ IfStmt{ .condition = cond, .thenBody = std::move(thenStmts), .elseBody = std::move(elseStmts) } });
 		}
 
 		void Return(std::optional<ExprNode> value = std::nullopt);

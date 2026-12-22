@@ -33,7 +33,7 @@ namespace asmstudio
 		: op{ operation }, leftOperand{ std::move(left) }, rightOperand{ std::move(right) }
 		{}
 
-		BinOp op;
+		BinOp op{};
 		ExprNode leftOperand;
 		ExprNode rightOperand;
 	};
@@ -43,7 +43,7 @@ namespace asmstudio
 		UnaryExpr() = default;
 		UnaryExpr(const UnaryOp operation, ExprNode value) : op{ operation }, operand{ std::move(value) } {}
 
-		UnaryOp op;
+		UnaryOp op{};
 		ExprNode operand;
 	};
 

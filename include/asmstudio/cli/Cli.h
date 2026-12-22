@@ -1,6 +1,7 @@
 #pragma once
 
 #include <asmstudio/engine/Session.h>
+#include <cstdint>
 
 #include <expected>
 #include <iosfwd>
@@ -10,7 +11,7 @@
 
 namespace asmstudio::cli
 {
-	enum class Command
+	enum class Command : std::uint8_t
 	{
 		Help,
 		Run,
@@ -40,6 +41,5 @@ namespace asmstudio::cli
 	[[nodiscard]] int Execute(const Options& options, std::istream& in, std::ostream& out, std::ostream& err);
 
 	// The whole program: arguments without the executable name.
-	[[nodiscard]] int Main(std::span<const std::string_view> arguments, std::istream& in, std::ostream& out,
-	                       std::ostream& err);
+	[[nodiscard]] int Main(std::span<const std::string_view> arguments, std::istream& in, std::ostream& out, std::ostream& err);
 } // namespace asmstudio::cli

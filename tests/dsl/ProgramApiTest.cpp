@@ -38,7 +38,7 @@ TEST(Program, CreateFunctionReturnsRef)
 
 	// Then
 	EXPECT_EQ(function.Name(), "main");
-	EXPECT_EQ(program.Functions().size(), 1u);
+	EXPECT_EQ(program.Functions().size(), 1U);
 }
 
 TEST(Program, CreateMultipleFunctions)
@@ -52,7 +52,7 @@ TEST(Program, CreateMultipleFunctions)
 	program.CreateFunction("done");
 
 	// Then
-	EXPECT_EQ(program.Functions().size(), 3u);
+	EXPECT_EQ(program.Functions().size(), 3U);
 }
 
 TEST(Program, BuildEmptyProgramFails)
@@ -75,7 +75,7 @@ TEST(Program, BuildReturnsOneIrFunctionPerFunction)
 
 	ASSERT_TRUE(module.has_value());
 	EXPECT_EQ(module->name, "prog");
-	EXPECT_EQ(module->functions.size(), 2u);
+	EXPECT_EQ(module->functions.size(), 2U);
 	EXPECT_NE(module->FindFunction("main"), nullptr);
 }
 
@@ -101,7 +101,7 @@ TEST(Function, CreateIntVariable)
 	EXPECT_EQ(v.Name(), "counter");
 	EXPECT_EQ(std::get<int64_t>(v.InitVariant()), 42);
 	EXPECT_EQ(v.Type(), DataType::Int32);
-	EXPECT_EQ(fn.Variables().size(), 1u);
+	EXPECT_EQ(fn.Variables().size(), 1U);
 }
 
 TEST(Function, CreateInt64Variable)
@@ -118,7 +118,7 @@ TEST(Function, CreateMultipleVariables)
 	fn.CreateInt("a", 0);
 	fn.CreateInt("b", 1);
 	fn.CreateInt("c", 2);
-	EXPECT_EQ(fn.Variables().size(), 3u);
+	EXPECT_EQ(fn.Variables().size(), 3U);
 }
 
 TEST(Function, CreateAllVariableKinds)
@@ -129,11 +129,11 @@ TEST(Function, CreateAllVariableKinds)
 	EXPECT_EQ(function.CreateInt16("i16", 2).Type(), DataType::Int16);
 	EXPECT_EQ(function.CreateUInt32("u32", 3).Type(), DataType::UInt32);
 	EXPECT_EQ(function.CreateUInt64("u64", 4).Type(), DataType::UInt64);
-	EXPECT_EQ(function.CreateFloat("f32", 1.5f).Type(), DataType::Float32);
+	EXPECT_EQ(function.CreateFloat("f32", 1.5F).Type(), DataType::Float32);
 	EXPECT_EQ(function.CreateDouble("f64", 2.5).Type(), DataType::Float64);
 	EXPECT_EQ(function.CreateBool("flag", true).Type(), DataType::Bool);
-	EXPECT_EQ(function.CreatePtr("ptr", 0x10u).Type(), DataType::Ptr);
-	EXPECT_EQ(function.Variables().size(), 8u);
+	EXPECT_EQ(function.CreatePtr("ptr", 0x10U).Type(), DataType::Ptr);
+	EXPECT_EQ(function.Variables().size(), 8U);
 }
 
 TEST(Variable, BasicProperties)

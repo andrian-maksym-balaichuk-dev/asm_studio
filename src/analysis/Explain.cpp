@@ -97,6 +97,23 @@ namespace asmstudio
 					case ir::Op::Call: ++counts.calls; break;
 					case ir::Op::Load: ++counts.memoryLoads; break;
 					case ir::Op::Store: ++counts.memoryStores; break;
+					case ir::Op::Const:
+					case ir::Op::Copy:
+					case ir::Op::Add:
+					case ir::Op::Sub:
+					case ir::Op::Mul:
+					case ir::Op::Div:
+					case ir::Op::Mod:
+					case ir::Op::And:
+					case ir::Op::Or:
+					case ir::Op::Xor:
+					case ir::Op::Shl:
+					case ir::Op::Shr:
+					case ir::Op::Neg:
+					case ir::Op::Not:
+					case ir::Op::Jmp:
+					case ir::Op::BrTrue:
+					case ir::Op::Ret:
 					default: break;
 					}
 				}
