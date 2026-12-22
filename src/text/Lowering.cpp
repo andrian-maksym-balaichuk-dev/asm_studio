@@ -70,10 +70,7 @@ namespace asmstudio::text
 				m_compareRight = NewValue();
 
 				CreateLabelBlocks();
-				for (const ValueId slot : m_registers) { Copy(Constant(0, entry), slot, entry); }
-				const ValueId zero{ Constant(0, entry) };
-				Copy(zero, m_compareLeft, entry);
-				Copy(zero, m_compareRight, entry);
+				InitialiseUsedSlots(entry);
 
 				m_current = entry;
 				bool terminated{ false };
@@ -101,6 +98,38 @@ namespace asmstudio::text
 			}
 
 		private:
+			// Zeroes only what the program touches, which keeps listings and graphs short.
+			void InitialiseUsedSlots(const std::size_t entry)
+			{
+				std::array<bool, RegisterCount> used{ true }; // r0 is the default result
+				bool compares{ false };
+				for (std::size_t i{ 0 }; i < m_program.InstructionCount(); ++i)
+				{
+					const ParsedInstruction& instruction{ m_program.instructions[i] };
+					compares = compares || (instruction.mnemonic == "cmp") || JumpCondition(instruction.mnemonic);
+					for (const std::string_view operand : { instruction.firstOperand, instruction.secondOperand })
+					{
+						if (const auto number{ RegisterNumber(operand) })
+						{
+							used[*number] = true;
+						}
+					}
+				}
+				for (std::size_t number{ 0 }; number < RegisterCount; ++number)
+				{
+					if (used[number])
+					{
+						Copy(Constant(0, entry), m_registers[number], entry);
+					}
+				}
+				if (compares)
+				{
+					const ValueId zero{ Constant(0, entry) };
+					Copy(zero, m_compareLeft, entry);
+					Copy(zero, m_compareRight, entry);
+				}
+			}
+
 			void Error(const std::uint32_t line, std::string message)
 			{
 				m_diagnostics.Emit(Severity::Error, std::move(message), SourceRange{ .line = line, .col = 1 });
@@ -200,7 +229,7 @@ namespace asmstudio::text
 				Emit(std::move(instruction), m_current);
 			}
 
-			[[nodiscard]] std::optional<ValueId> Register(const std::string_view operand) const noexcept
+			[[nodiscard]] static std::optional<std::size_t> RegisterNumber(const std::string_view operand) noexcept
 			{
 				if (!IsRegister(operand))
 				{
@@ -208,7 +237,13 @@ namespace asmstudio::text
 				}
 				std::size_t number{};
 				std::from_chars(operand.data() + 1, operand.data() + operand.size(), number);
-				return m_registers[number];
+				return number;
+			}
+
+			[[nodiscard]] std::optional<ValueId> Register(const std::string_view operand) const noexcept
+			{
+				const auto number{ RegisterNumber(operand) };
+				return number ? std::optional{ m_registers[*number] } : std::nullopt;
 			}
 
 			// A register or an integer literal.
@@ -341,7 +376,7 @@ namespace asmstudio::text
 			}
 
 			const ParsedProgram& m_program;
-			ir::Function m_function{ .name = "main" };
+			ir::Function m_function{ .name = "main", .blocks = {}, .values = {}, .blockIndex = {} };
 			DiagnosticBag m_diagnostics;
 			std::map<std::string_view, std::size_t> m_labels;
 			std::map<std::uint32_t, std::size_t> m_blockAt;

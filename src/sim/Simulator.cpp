@@ -611,10 +611,11 @@ namespace asmstudio
 		if (!instruction.inputs.empty())
 		{
 			auto returnResult{ ReadValue(frame, function, instruction.inputs[0]) };
-			if (returnResult)
+			if (!returnResult)
 			{
-				m_returns.push_back(*returnResult);
+				return std::unexpected(returnResult.error());
 			}
+			m_returns.push_back(*returnResult);
 		}
 		m_state.callStack.pop_back();
 		if (m_state.callStack.empty())

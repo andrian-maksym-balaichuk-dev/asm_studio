@@ -14,6 +14,8 @@
 
 namespace asmstudio::engine
 {
+	constexpr std::size_t MaxSourceBytes{ std::size_t{ 64 } * 1024 };
+
 	enum class Target : std::uint8_t
 	{
 		Pseudo,

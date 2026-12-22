@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AsmStudio</title>
+  </head>
+  <body>
+    <header>
+      <h1>AsmStudio</h1>
+      <label>Example <select id="example"></select></label>
+      <label>Optimization
+        <select id="level">
+          <option value="0">none</option>
+          <option value="1">basic</option>
+          <option value="2">aggressive</option>
+        </select>
+      </label>
+    </header>
+    <main>
+      <textarea id="source" spellcheck="false" aria-label="Assembly source"></textarea>
+      <section>
+        <nav id="tabs" aria-label="Views"></nav>
+        <div id="output" aria-live="polite">Loading…</div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

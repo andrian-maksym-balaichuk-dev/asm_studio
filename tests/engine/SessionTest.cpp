@@ -1,3 +1,4 @@
+#include <asmstudio/dsl/Program.h>
 #include <asmstudio/engine/Session.h>
 
 #include <gtest/gtest.h>
@@ -49,4 +50,25 @@ TEST(Session, ReportsRunErrors)
 	const auto byZero{ engine::Session::FromText("div r0, 0") };
 	ASSERT_TRUE(byZero.has_value());
 	EXPECT_EQ(byZero->Run("main").error(), SimError::DivisionByZero);
+}
+
+// Regression: the initial value was dropped when the first statement read the variable it assigned.
+TEST(Session, FirstAssignmentCanReadTheVariableItWrites)
+{
+	Program program{ "p" };
+	Function& main{ program.CreateFunction("main") };
+	Variable& total{ main.CreateInt64("total", 2) };
+	main.Assign(total, Add(Expr(total), Expr(std::int64_t{ 40 })));
+	main.Return(Expr(total));
+	auto module{ program.Build() };
+	ASSERT_TRUE(module.has_value());
+
+	for (const auto level : { OptimizationLevel::None, OptimizationLevel::Aggressive })
+	{
+		engine::Session session{ *module };
+		session.Optimize(level);
+		const auto result{ session.Run("main") };
+		ASSERT_TRUE(result.has_value());
+		EXPECT_EQ(engine::ValueText(result->value), "42");
+	}
 }

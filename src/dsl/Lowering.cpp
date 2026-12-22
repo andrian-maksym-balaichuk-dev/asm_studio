@@ -15,7 +15,6 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <unordered_set>
 
 namespace asmstudio
 {
@@ -420,20 +419,6 @@ namespace asmstudio
 			return currentBlock;
 		}
 
-		[[nodiscard]] std::unordered_set<std::string> ImmediatelyAssignedVariables(std::span<const Stmt> statements)
-		{
-			std::unordered_set<std::string> result{};
-			for (const auto& stmt : statements)
-			{
-				if (!std::holds_alternative<AssignStmt>(stmt.Node()))
-				{
-					break;
-				}
-				result.insert(std::string{ std::get<AssignStmt>(stmt.Node()).target.get().Name() });
-			}
-			return result;
-		}
-
 		[[nodiscard]] ir::Function LowerFunction(const Function& function, DiagnosticBag& diagnostics)
 		{
 			ir::Function irFunction{};
@@ -446,45 +431,29 @@ namespace asmstudio
 			const BlockId entryBlock{ context.AllocBlock("entry") };
 			context.BlockAt(entryBlock).instrs.reserve((function.Variables().size() * 2U) + function.Statements().size());
 
-			const auto immediatelyAssigned{ ImmediatelyAssignedVariables(function.Statements()) };
-
 			for (const auto& variable : function.Variables())
 			{
 				const ir::Constant initialConstant{
 					std::visit([](auto value) -> ir::Constant { return value; }, variable->InitVariant())
 				};
-				const bool skipInitCopy{ immediatelyAssigned.contains(std::string{ variable->Name() }) };
+				// An immutable Const for constant folding, copied into a mutable slot that folding leaves alone.
+				const ValueId initConstantId{ context.AllocValue(variable->Type(), initialConstant) };
 
-				if (skipInitCopy)
-				{
-					// The first statement is an explicit assign, so the canonical slot will
-					// be written before it is read. Skip emitting the init Const + Copy pair;
-					// DCE would remove them anyway, but skipping avoids allocating the values.
-					const ValueId canonicalSlotId{ context.AllocValue(variable->Type(), std::nullopt) };
-					context.SetVariable(variable->Name(), canonicalSlotId);
-				}
-				else
-				{
-					// General case: emit an immutable Const (for ConstFolding propagation)
-					// and a mutable canonical slot Copy (so mutations are not folded away).
-					const ValueId initConstantId{ context.AllocValue(variable->Type(), initialConstant) };
+				ir::Instr constInstruction{};
+				constInstruction.op = ir::Op::Const;
+				constInstruction.output = initConstantId;
+				constInstruction.constVal = initialConstant;
+				context.Emit(entryBlock, std::move(constInstruction));
 
-					ir::Instr constInstruction{};
-					constInstruction.op = ir::Op::Const;
-					constInstruction.output = initConstantId;
-					constInstruction.constVal = initialConstant;
-					context.Emit(entryBlock, std::move(constInstruction));
+				const ValueId canonicalSlotId{ context.AllocValue(variable->Type(), std::nullopt) };
 
-					const ValueId canonicalSlotId{ context.AllocValue(variable->Type(), std::nullopt) };
+				ir::Instr copyInstruction{};
+				copyInstruction.op = ir::Op::Copy;
+				copyInstruction.inputs = { initConstantId };
+				copyInstruction.output = canonicalSlotId;
+				context.Emit(entryBlock, std::move(copyInstruction));
 
-					ir::Instr copyInstruction{};
-					copyInstruction.op = ir::Op::Copy;
-					copyInstruction.inputs = { initConstantId };
-					copyInstruction.output = canonicalSlotId;
-					context.Emit(entryBlock, std::move(copyInstruction));
-
-					context.SetVariable(variable->Name(), canonicalSlotId);
-				}
+				context.SetVariable(variable->Name(), canonicalSlotId);
 			}
 
 			LowerStatements(context, entryBlock, function.Statements());

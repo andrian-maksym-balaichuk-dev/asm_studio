@@ -15,6 +15,12 @@ namespace asmstudio::engine
 
 	std::expected<Session, DiagnosticBag> Session::FromText(const std::string_view source)
 	{
+		if (source.size() > MaxSourceBytes)
+		{
+			DiagnosticBag diagnostics{};
+			diagnostics.Emit(Severity::Error, "input is larger than 64 KiB");
+			return std::unexpected(std::move(diagnostics));
+		}
 		return text::Lower(source).transform([](ir::Module module) { return Session{ std::move(module) }; });
 	}
 

@@ -1,181 +1,131 @@
 ![AsmStudio — compiler tools](cover.svg)
 
-**Watch a program change as you optimize it.** Write a small program with the C++ API or parse assembly-like text. Both inputs produce the same intermediate representation (IR), so you can inspect and simulate the same program before and after each pass.
+**Watch a program change as you optimize it.** Write assembly-like text or build a program with the C++ API, then inspect the IR, optimize it, run it and draw its control flow, from a terminal or a browser.
 
-[Example](#example) · [Build](#build) · [Tests](#tests) · [Architecture](#high-level-architecture)
+[Quick start](#quick-start) · [CLI](#cli) · [Assembly](#assembly) · [C++ API](#c-api) · [Web](#web) · [Modules](#modules)
 
-## Try a compiler experiment
+## Quick start
 
-1. Build the [sum loop](#example) and inspect its control flow.
-2. Run an optimization pass and compare the emitted instructions or DOT graphs.
-3. Simulate both versions and compare the result. A shorter instruction listing alone cannot tell you whether the transformation preserved behavior.
+Needs CMake 3.25+ and a C++23 compiler (GCC 14+, Clang 18+ or MSVC 19.38+).
 
-## Non-Goals
+```bash
+cmake --workflow --preset debug        # configure, build, test
+./cmake-build-debug/apps/asmstudio run examples/sum_loop.asm
+```
 
-- A full production assembler
-- A full optimizing compiler
-- A complete CPU emulator
-- A backend with ABI-complete code generation
+GoogleTest is downloaded on the first configure if it is not installed.
 
-AsmStudio is intentionally focused. It prefers clarity and extensibility over feature volume.
+## CLI
 
-## What It Can Do
+```text
+asmstudio <run|ir|asm|cfg|explain> <file|-> [options]
+  --opt none|basic|aggressive  optimize first (default: none)
+  --target pseudo|arm64        output of `asm` (default: pseudo)
+  --function NAME              function to `run` (default: main)
+  --trace                      print every step of `run`
+```
 
-- Build programs through an OOP DSL with variables, expressions, loops, branches, returns, and calls
-- Parse assembly-like text through `asm_parse_runtime(...)`
-- Parse assembly-like text at compile time in C++20+ through `asm_parse<"...">()`
-- Lower high-level program structure into IR
-- Run optimization passes such as constant folding, dead code elimination, jump simplification, and unreachable block elimination
-- Print pseudo assembly
-- Emit ARM64 `asm volatile(...)` text
-- Simulate IR execution
-- Explain function structure in readable text
-- Export control-flow graphs as DOT
+```bash
+asmstudio ir examples/gcd.asm --opt aggressive
+asmstudio cfg examples/gcd.asm | dot -Tsvg > gcd.svg
+echo "ret 7" | asmstudio run -
+```
 
-## High-Level Architecture
+Exit codes: 0 success, 1 input or run error, 2 wrong usage. Input is limited to 64 KiB, 256 instructions, 64 labels and 100 000 executed steps.
 
-The codebase is organized around a small set of responsibilities:
+## Assembly
 
-- `include/asmstudio/api`
-  Defines the user-facing DSL for building programs and functions.
-- `include/asmstudio/parser`
-  Defines tokenization and parsing for the assembly-like syntax.
-- `include/asmstudio/ir`
-  Defines the shared intermediate representation used by the rest of the system.
-- `src/lowering`
-  Translates API-built programs into IR.
-- `src/optimizer`
-  Runs IR transformation passes.
-- `src/simulator`
-  Executes IR in a lightweight runtime model.
-- `src/backend`
-  Produces pseudo assembly and ARM64 inline-assembly text.
-- `src/explain`
-  Produces human-readable summaries of IR structure.
-- `src/visualization`
-  Produces DOT graph output.
+Registers `r0`–`r15` hold signed 64-bit integers, start at zero and wrap on overflow.
 
-This is the central design decision in the repository: the IR is the product boundary. Parsing, optimization, simulation, explanation, and visualization all meet there.
+| Instruction | Meaning |
+|---|---|
+| `mov r, x` | copy `x` (register or integer) |
+| `add` `sub` `mul` `div` `r, x` | `r = r op x` |
+| `cmp a, b` | remember `a` and `b` |
+| `je` `jne` `jl` `jle` `jg` `jge` `label` | jump on the last `cmp` |
+| `jmp label` | jump |
+| `ret [x]` | return `x`, or `r0` |
 
-## Design Principles
+`call`, `push`, `pop`, `load` and `store` are not supported yet: the simulator has no memory or shared registers.
 
-- Single responsibility where it matters: IR objects own IR behavior, tooling layers consume it.
-- Pragmatic SOLID: avoid abstraction for its own sake, but remove duplicated knowledge aggressively.
-- Inspectability first: if a transformation exists, there should be a straightforward way to observe it.
-- Portable modern C++: the project supports C++17, C++20, and C++23 configurations.
-- Testable components: most subsystems can be exercised directly without going through the demo executable.
-
-## Example
+## C++ API
 
 ```cpp
-#include <asmstudio/asmstudio.hpp>
+#include <asmstudio/dsl/Program.h>
+#include <asmstudio/engine/Session.h>
+
+#include <print>
 
 int main()
 {
-    asmstudio::Program program{ "demo" };
+	using namespace asmstudio;
 
-    auto& sumFunction{ program.createFunction("sum") };
-    auto& index{ sumFunction.createInt("i", 0) };
-    auto& total{ sumFunction.createInt("total", 0) };
+	Program program{ "demo" };
+	Function& main{ program.CreateFunction("main") };
+	Variable& total{ main.CreateInt64("total", 0) };
+	main.Assign(total, Add(Expr(total), Expr(std::int64_t{ 42 })));
+	main.Return(Expr(total));
 
-    sumFunction.assign(index, asmstudio::expr(int64_t(0)));
-    sumFunction.assign(total, asmstudio::expr(int64_t(0)));
-
-    sumFunction.whileLoop(index < int64_t(10), [&] {
-        sumFunction.assign(total, asmstudio::add(asmstudio::expr(total), asmstudio::expr(index)));
-        sumFunction.assign(index, asmstudio::add(asmstudio::expr(index), asmstudio::expr(int64_t(1))));
-    });
-
-    sumFunction.ret(asmstudio::expr(total));
-
-    program.build();
-    program.optimize(asmstudio::OptimizationLevel::Aggressive);
-    program.showAssembly();
-    program.simulate("sum");
+	auto module{ program.Build() };
+	if (!module)
+	{
+		std::print("{}", module.error().ToString());
+		return 1;
+	}
+	engine::Session session{ std::move(*module) };
+	session.Optimize(OptimizationLevel::Aggressive);
+	const auto result{ session.Run("main") };
+	if (!result)
+	{
+		std::println("error: {}", SimErrorName(result.error()));
+		return 1;
+	}
+	std::println("{}", engine::ValueText(result->value)); // 42
 }
 ```
 
-## Build
+A longer version with a loop is in [apps/demo/main.cpp](apps/demo/main.cpp). After installing:
 
-Requirements:
-
-- CMake 3.20+
-- A C++ compiler with C++17 support or newer
-
-Default build:
-
-```bash
-cmake -S . -B cmake-build-debug -DCMAKE_BUILD_TYPE=Debug
-cmake --build cmake-build-debug
+```cmake
+find_package(asmstudio CONFIG REQUIRED)
+target_link_libraries(my_target PRIVATE asmstudio::asmstudio)
 ```
 
-Run the demo:
+## Web
+
+Needs Emscripten and Node 22+.
 
 ```bash
-./cmake-build-debug/asm_studio
+emcmake cmake --preset wasm && cmake --build --preset wasm
+cd web && npm ci && npm run dev
 ```
 
-Choose the language standard explicitly:
+## Modules
 
-```bash
-cmake -S . -B build-cpp20 -DCMAKE_BUILD_TYPE=Debug -DASM_CXX_STANDARD=20
-cmake --build build-cpp20
-```
+Each module is its own library. Only `cli` and `apps/` do input or output.
 
-Supported values:
+| Module | Contents | Depends on |
+|---|---|---|
+| `support` | diagnostics, ids, types | |
+| `ir` | the shared intermediate representation | `support` |
+| `dsl` | C++ builder and its lowering | `ir` |
+| `text` | lexer, parser and lowering of assembly text | `ir` |
+| `opt` | optimization passes | `ir` |
+| `sim` | step simulator | `ir` |
+| `emit` | pseudo and ARM64 listings | `ir` |
+| `analysis` | explain text and DOT graphs | `ir` |
+| `engine` | `Session`, the one entry point for user interfaces | `opt` `sim` `emit` `analysis` `text` |
+| `cli` | command line | `engine` |
 
-- `17`
-- `20`
-- `23`
+## Development
 
-## Tests
+| Preset | What it does |
+|---|---|
+| `debug` | build and test |
+| `asan` | tests under AddressSanitizer and UBSan |
+| `tidy` | clang-tidy, then tests |
+| `release` | optimized build |
 
-The repository includes focused GoogleTest binaries and an aggregate test binary.
+Run one with `cmake --workflow --preset <name>`. On macOS, Homebrew LLVM can hang under ASan; use `CXX=/usr/bin/clang++` with `CXXFLAGS` and `LDFLAGS` unset. Packaging: `conan create . --build=missing -s compiler.cppstd=23`.
 
-```bash
-ctest --test-dir cmake-build-debug --output-on-failure
-```
-
-If GoogleTest is not already available, CMake fetches it during configuration.
-
-## Demo Coverage
-
-The main demo in [src/main.cpp](/Users/andrian/mycode/asm_studio/src/main.cpp) shows the intended workflow:
-
-- build functions with the OOP DSL
-- lower to IR
-- optimize the IR
-- print pseudo assembly
-- simulate execution
-- explain structure
-- print CFG output
-- parse assembly text at compile time or runtime depending on the language standard
-
-## Current Status
-
-The project already has a strong core pipeline and a substantial automated test suite, but it is still an evolving codebase.
-
-Current strengths:
-
-- clear API surface
-- shared IR model
-- test coverage across parser, IR, optimizer, tooling, and simulator
-- multiple inspection surfaces for the same program
-
-Areas still open for improvement:
-
-- richer assembly grammar
-- stronger backend realism
-- broader optimization coverage
-- deeper simulation semantics
-- cleaner coverage tooling and reporting
-
-## Roadmap Direction
-
-Good next steps for the repository are:
-
-- add more expression and type coverage in lowering
-- expand optimizer pass sophistication
-- improve module-level examples and documentation
-- make backend emission more ABI-aware
-- add richer diagnostics around invalid programs
+See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license, see [LICENSE](LICENSE).

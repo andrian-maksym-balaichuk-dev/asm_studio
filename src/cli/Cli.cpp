@@ -16,8 +16,6 @@ namespace asmstudio::cli
 {
 	namespace
 	{
-		constexpr std::size_t MaxSourceBytes{ std::size_t{ 64 } * 1024 };
-
 		template <typename T, std::size_t N>
 		[[nodiscard]] std::optional<T> Lookup(const std::array<std::pair<std::string_view, T>, N>& table, const std::string_view name)
 		{
@@ -61,7 +59,7 @@ namespace asmstudio::cli
 			}
 			std::istream& stream{ (path == "-") ? in : file };
 			// One byte past the limit is enough to know the input is too large.
-			std::string source(MaxSourceBytes + 1, '\0');
+			std::string source(engine::MaxSourceBytes + 1, '\0');
 			stream.read(source.data(), static_cast<std::streamsize>(source.size()));
 			source.resize(static_cast<std::size_t>(stream.gcount()));
 			return source;
@@ -144,12 +142,6 @@ namespace asmstudio::cli
 			err << std::format("error: cannot read '{}'\n", options.input);
 			return ExitFailure;
 		}
-		if (source->size() > MaxSourceBytes)
-		{
-			err << "error: input is larger than 64 KiB\n";
-			return ExitFailure;
-		}
-
 		auto session{ engine::Session::FromText(*source) };
 		if (!session)
 		{

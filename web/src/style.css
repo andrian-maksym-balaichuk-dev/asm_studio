@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; gap: 1.5rem; align-items: center; padding: 0.5rem 1rem; flex-wrap: wrap; }
+h1 { font-size: 1.1rem; margin: 0; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: #8884; }
+textarea, section { background: Canvas; color: CanvasText; border: 0; min-width: 0; min-height: 0; }
+textarea, pre { font: 14px/1.5 ui-monospace, monospace; }
+textarea { padding: 1rem; resize: none; tab-size: 4; }
+section { display: flex; flex-direction: column; }
+nav { display: flex; gap: 0.25rem; padding: 0.5rem; flex-wrap: wrap; }
+button[aria-pressed='true'] { font-weight: 700; }
+#output { flex: 1; overflow: auto; padding: 0 1rem 1rem; }
+#output svg { background: white; max-width: none; }
+.error { color: #c0392b; }
+@media (max-width: 700px) { main { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }

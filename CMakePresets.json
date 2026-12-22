@@ -51,6 +51,16 @@
         "ASMSTUDIO_BUILD_TESTS": "ON",
         "ASMSTUDIO_ENABLE_CLANG_TIDY": "ON"
       }
+    },
+    {
+      "name": "wasm",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/cmake-build-wasm",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "ASMSTUDIO_BUILD_TESTS": "OFF",
+        "ASMSTUDIO_BUILD_BENCHMARKS": "OFF"
+      }
     }
   ],
   "buildPresets": [
@@ -73,6 +83,11 @@
       "name": "tidy",
       "configurePreset": "tidy",
       "configuration": "Debug"
+    },
+    {
+      "name": "wasm",
+      "configurePreset": "wasm",
+      "configuration": "Release"
     }
   ],
   "testPresets": [
