@@ -1,6 +1,7 @@
 import { Graphviz } from '@hpcc-js/wasm-graphviz'
 import { startEffects } from './effects'
 import { highlight } from './highlight'
+import { startShell } from './shell'
 import './style.css'
 import createEngine, { type Result } from './wasm/asmstudio.js'
 
@@ -42,16 +43,16 @@ const follow = () => {
   shadow.parentElement!.scrollLeft = source.scrollLeft
 }
 
-function stage(id: string, state: 'ran' | 'skipped' | 'failed' | 'waiting') {
+function stage(id: string, state: 'ran' | 'skipped' | 'failed' | 'waiting', label: string = state) {
   const box = element(id)
   box.className = `stage is-${state}`
-  box.querySelector('b')!.textContent = state
+  box.querySelector('b')!.textContent = label
 }
 
 function showStatus(result: Result) {
   const parsed = !result.error
   stage('stageParse', parsed ? 'ran' : 'failed')
-  stage('stageOptimize', !parsed ? 'waiting' : result.passes ? 'ran' : 'skipped')
+  stage('stageOptimize', !parsed ? 'waiting' : result.passes ? 'ran' : 'skipped', parsed && level > 0 && !result.passes ? 'no change' : undefined)
   stage('stageRun', !parsed ? 'waiting' : result.value === undefined ? 'failed' : 'ran')
   element('statValue').textContent = result.value ?? '—'
   element('statSteps').textContent = result.steps?.toString() ?? '—'
@@ -114,6 +115,7 @@ async function start() {
     pending = window.setTimeout(render, 250)
   })
   source.addEventListener('scroll', follow)
+  startShell()
   render()
 }
 

@@ -81,6 +81,11 @@
               <div id="output" class="output" tabindex="0" aria-live="polite">Loading…</div>
             </div>
           </div>
+          <form id="prompt" class="prompt">
+            <span aria-hidden="true">$</span>
+            <input id="command" aria-label="Type a command" placeholder="type help and press Enter" spellcheck="false" autocapitalize="off" autocomplete="off">
+          </form>
+          <p id="reply" class="reply" role="status"></p>
           <div class="status">
             <div id="stageParse" class="stage"><span>parse</span><b>waiting</b></div>
             <div id="stageOptimize" class="stage"><span>optimize</span><b>waiting</b></div>

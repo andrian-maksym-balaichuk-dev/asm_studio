@@ -41,7 +41,8 @@ function navigation() {
 
   const show = () => {
     const link = links.find((candidate) => candidate.hash === `#${current}`)
-    for (const other of links) other.toggleAttribute('aria-current', other === link)
+    for (const other of links) other.removeAttribute('aria-current')
+    link?.setAttribute('aria-current', 'true')
     marker.hidden = !link
     if (link) {
       marker.style.transform = `translateX(${link.offsetLeft}px)`
@@ -93,7 +94,7 @@ function burst(x: number, y: number) {
   }
 }
 
-function crash() {
+export function crash() {
   const dialog = document.createElement('dialog')
   dialog.className = 'crash'
   dialog.setAttribute('aria-labelledby', 'crash-title')
