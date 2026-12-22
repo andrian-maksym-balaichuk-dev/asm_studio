@@ -1,38 +1,14 @@
-# AsmStudio
+![AsmStudio — compiler tools](cover.svg)
 
-AsmStudio is a C++ library and demo application for building, lowering, inspecting, optimizing, and simulating small assembly-like programs.
+**Watch a program change as you optimize it.** Write a small program with the C++ API or parse assembly-like text. Both inputs produce the same intermediate representation (IR), so you can inspect and simulate the same program before and after each pass.
 
-It sits between a teaching tool and a compiler playground:
+[Example](#example) · [Build](#build) · [Tests](#tests) · [Architecture](#high-level-architecture)
 
-- You can describe programs through an object-oriented DSL.
-- You can parse inline assembly-like text at compile time or runtime.
-- You can lower both representations into a shared IR.
-- You can inspect pseudo assembly, explain structure, emit CFG DOT output, run optimizer passes, and simulate execution.
+## Try a compiler experiment
 
-## Why This Project Exists
-
-I built AsmStudio to make low-level program representation easier to reason about.
-
-Most compiler and systems examples jump too quickly from syntax to opaque internals. That is useful for experts, but it is a poor learning surface for people who want to understand how source representation becomes control flow, intermediate form, optimization, and execution behavior.
-
-AsmStudio is meant to close that gap.
-
-The motivation is simple:
-
-- make program transformation visible
-- keep the codebase small enough to understand end to end
-- treat architecture and naming seriously instead of writing a throwaway demo
-- keep the project useful both as a learning artifact and as a base for future experimentation
-
-This repository is also a deliberate engineering exercise. It is a place to practice clean interfaces, explicit modeling, readable C++, and tool-oriented design around IR rather than around a single parser or single backend.
-
-## Project Goals
-
-- Provide a clear, inspectable IR pipeline.
-- Support both compile-time and runtime assembly parsing.
-- Keep the public API approachable for demos, tests, and experiments.
-- Show how optimization, simulation, and visualization can share one intermediate model.
-- Stay portable across modern C++ toolchains.
+1. Build the [sum loop](#example) and inspect its control flow.
+2. Run an optimization pass and compare the emitted instructions or DOT graphs.
+3. Simulate both versions and compare the result. A shorter instruction listing alone cannot tell you whether the transformation preserved behavior.
 
 ## Non-Goals
 
@@ -175,15 +151,6 @@ The main demo in [src/main.cpp](/Users/andrian/mycode/asm_studio/src/main.cpp) s
 - print CFG output
 - parse assembly text at compile time or runtime depending on the language standard
 
-## Intended Audience
-
-AsmStudio is useful for:
-
-- engineers exploring compiler pipeline fundamentals
-- students learning IR and control flow
-- developers who want a compact C++ codebase for backend and optimization experiments
-- anyone who prefers a readable systems project over a framework-heavy compiler stack
-
 ## Current Status
 
 The project already has a strong core pipeline and a substantial automated test suite, but it is still an evolving codebase.
@@ -212,17 +179,3 @@ Good next steps for the repository are:
 - improve module-level examples and documentation
 - make backend emission more ABI-aware
 - add richer diagnostics around invalid programs
-
-## Philosophy
-
-This project is not trying to be the biggest thing in the room.
-
-It is trying to be the kind of repository a senior engineer can open and immediately understand:
-
-- why it exists
-- where the boundaries are
-- how the pieces fit
-- what is solid already
-- what still needs work
-
-That is the standard this README and this codebase are aiming for.
