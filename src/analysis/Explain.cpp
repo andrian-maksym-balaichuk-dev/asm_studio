@@ -114,6 +114,8 @@ namespace asmstudio
 					case ir::Op::Jmp:
 					case ir::Op::BrTrue:
 					case ir::Op::Ret:
+					case ir::Op::Push:
+					case ir::Op::Pop:
 					default: break;
 					}
 				}

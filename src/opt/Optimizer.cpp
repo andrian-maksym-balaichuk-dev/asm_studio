@@ -4,7 +4,8 @@
 
 namespace asmstudio
 {
-	[[nodiscard]] bool Optimizer::RunFixpoint(ir::Function& function, std::vector<std::string_view>* fired) const
+	[[nodiscard]] bool
+	Optimizer::RunFixpoint(ir::Function& function, std::vector<std::string_view>* fired, const std::function<void(std::string_view)>& changedBy) const
 	{
 		bool anyChanged{ false };
 		bool changed{ true };
@@ -18,6 +19,10 @@ namespace asmstudio
 				{
 					changed = true;
 					anyChanged = true;
+					if (changedBy)
+					{
+						changedBy(pass.name);
+					}
 					if (fired != nullptr)
 					{
 						const std::string_view name{ pass.name };
@@ -51,6 +56,17 @@ namespace asmstudio
 		return changed;
 	}
 
+	[[nodiscard]] bool Optimizer::Run(ir::Module& module, const std::function<void(std::string_view)>& changedBy) const
+	{
+		m_lastFiredPasses.clear();
+		bool changed{ false };
+		for (auto& function : module.functions)
+		{
+			changed = RunFixpoint(function, &m_lastFiredPasses, changedBy) || changed;
+		}
+		return changed;
+	}
+
 	void Optimizer::SetLevel(const OptimizationLevel level)
 	{
 		m_passes.clear();
@@ -60,14 +76,16 @@ namespace asmstudio
 		case OptimizationLevel::None: break;
 		case OptimizationLevel::Basic:
 			AddPass(ConstantFolding{});
+			AddPass(CopyPropagation{});
 			AddPass(DeadCodeElim{});
 			break;
 		case OptimizationLevel::Aggressive:
 		case OptimizationLevel::Experimental:
 			AddPass(ConstantFolding{});
+			AddPass(CopyPropagation{});
 			AddPass(DeadCodeElim{});
-			AddPass(UnreachableBlockElim{});
 			AddPass(JumpSimplification{});
+			AddPass(UnreachableBlockElim{});
 			break;
 		}
 	}

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <asmstudio/support/Types.h>
+
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -20,8 +22,9 @@ namespace asmstudio
 	{
 		std::string functionName;
 		std::vector<std::optional<RegValue>> values;
-		std::size_t pc{}; /**< instruction index inside the current block */
-		BlockId block{};  /**< current block ID */
+		std::size_t pc{};             /**< instruction index inside the current block */
+		BlockId block{};              /**< current block ID */
+		std::vector<BlockId> returns; /**< where each active local Call comes back to */
 	};
 
 	/**
@@ -30,6 +33,7 @@ namespace asmstudio
 	struct SimState
 	{
 		std::vector<SimFrame> callStack;
-		std::vector<std::byte> memory; /**< heap simulation (unused in basic mode) */
+		std::vector<RegValue> stack;  /**< values pushed, oldest first */
+		std::vector<RegValue> memory; /**< words stored so far; unwritten words are 0 */
 	};
 } // namespace asmstudio

@@ -41,9 +41,10 @@ namespace asmstudio::cli
 			{ "basic", OptimizationLevel::Basic },
 			{ "aggressive", OptimizationLevel::Aggressive },
 		} };
-		constexpr std::array<std::pair<std::string_view, engine::Target>, 2> Targets{ {
+		constexpr std::array<std::pair<std::string_view, engine::Target>, 3> Targets{ {
 			{ "pseudo", engine::Target::Pseudo },
 			{ "arm64", engine::Target::Arm64 },
+			{ "x86-64", engine::Target::X64 },
 		} };
 
 		[[nodiscard]] std::optional<std::string> ReadSource(const std::string& path, std::istream& in)

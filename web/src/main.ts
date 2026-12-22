@@ -1,23 +1,36 @@
 import { Graphviz } from '@hpcc-js/wasm-graphviz'
+import { createDebugger } from './debugger'
+import { createEditor } from './editor'
 import { startEffects } from './effects'
 import { highlight } from './highlight'
+import { showStages } from './passes'
+import { restore, save, share } from './share'
 import { startShell } from './shell'
 import './style.css'
 import createEngine, { type Result } from './wasm/asmstudio.js'
 
-const views = { run: 'run', ir: 'IR', pseudo: 'pseudo asm', arm64: 'ARM64', cfg: 'CFG', explain: 'explain' } as const
+const views = { run: 'run', generated: 'compiled', ir: 'IR', pseudo: 'pseudo asm', arm64: 'ARM64', x86: 'x86-64', registers: 'registers', cfg: 'CFG', explain: 'explain', passes: 'passes' } as const
 type View = keyof typeof views
 
-const examples = import.meta.glob<string>('../../examples/*.asm', { query: '?raw', import: 'default', eager: true })
+const examples = import.meta.glob<string>('../../examples/*.{asm,mc}', { query: '?raw', import: 'default', eager: true })
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
-const source = element<HTMLTextAreaElement>('source')
-const shadow = element('shadow')
 const output = element('output')
 
 let level = 0
 let view: View = 'run'
 let render = () => {}
+let edited = () => {}
+let loaded = () => {}
+const editor = createEditor(() => edited())
+
+const allocation = (registers: Result['registers']) =>
+  [
+    'ARM64 registers, by graph coloring: values alive at the same time never share one.',
+    '',
+    'value     kept in    conflicts',
+    ...registers.map(({ name, place, conflicts }) => `${name.padEnd(10)}${place.padEnd(11)}${conflicts}`),
+  ].join('\n')
 
 /** Marks the pressed button among its siblings. */
 function press(button: Element) {
@@ -34,13 +47,6 @@ function addButton(group: string, label: string, pressed: boolean, onClick: () =
     onClick()
   })
   element(group).append(button)
-}
-
-// The copy behind the textarea needs the extra line a trailing newline creates.
-const paint = () => highlight(shadow, `${source.value}\n`)
-const follow = () => {
-  shadow.parentElement!.scrollTop = source.scrollTop
-  shadow.parentElement!.scrollLeft = source.scrollLeft
 }
 
 function stage(id: string, state: 'ran' | 'skipped' | 'failed' | 'waiting', label: string = state) {
@@ -63,33 +69,61 @@ function showStatus(result: Result) {
 const exampleList = Object.entries(examples)
 exampleList.forEach(([path, text], index) => {
   addButton('examples', path.split('/').pop()!, index === 0, () => {
-    source.value = text
-    paint()
-    follow()
-    render()
+    editor.text = text
+    loaded()
   })
 })
-source.value = exampleList[0]?.[1] ?? ''
-paint()
+const restored = restore()
+editor.text = restored ?? exampleList[0]?.[1] ?? ''
+if (restored !== undefined) {
+  for (const button of element('examples').children) button.setAttribute('aria-pressed', 'false')
+}
+element('share').addEventListener('click', async () => {
+  element('shared').textContent = await share(editor.text)
+})
 startEffects()
 
 async function start() {
   const [engine, graphviz] = await Promise.all([createEngine(), Graphviz.load()])
 
-  render = () => {
-    const result = engine.compile(source.value, level)
+  // Lights the CFG block the debugger is in; optimized graphs have other blocks.
+  const markBlock = () => {
+    for (const node of output.querySelectorAll('g.node')) {
+      const title = node.querySelector('title')?.textContent
+      node.classList.toggle('is-current', level === 0 && title === `main_blk_${debug.block}`)
+    }
+  }
+  const debug = createDebugger(editor, (text) => engine.debug(text), markBlock)
+
+  const draw = () => {
+    const result = engine.compile(editor.text, level)
     showStatus(result)
+    editor.fail(result.errorLine ?? 0)
     element('outputName').textContent = result.error ? 'error' : views[view]
     output.className = result.error ? 'output error' : 'output'
     if (!result.error && view === 'cfg') {
       // The SVG comes from Graphviz, which escapes every label.
       output.innerHTML = graphviz.dot(result.cfg)
+      markBlock()
       return
     }
     const pre = document.createElement('pre')
     if (result.error) pre.textContent = result.error
+    else if (view === 'passes') return showStages(output, engine.stages(editor.text, level), 1)
+    else if (view === 'registers') pre.textContent = allocation(result.registers)
+    else if (view === 'generated' && !result.generated) pre.textContent = 'This program is assembly already. Pick an .mc example to see what it compiles to.'
     else highlight(pre, result[view])
     output.replaceChildren(pre)
+  }
+
+  // A crash inside the WASM module must not leave the previous result on screen.
+  render = () => {
+    try {
+      draw()
+    } catch (error) {
+      output.className = 'output error'
+      output.textContent = `The compiler crashed: ${String(error)}. Reload the page.`
+    }
   }
 
   for (const [key, label] of Object.entries(views)) {
@@ -108,13 +142,21 @@ async function start() {
   }
 
   let pending = 0
-  source.addEventListener('input', () => {
-    paint()
-    follow()
+  edited = () => {
+    save(editor.text)
+    element('shared').textContent = ''
+    debug.reset()
     clearTimeout(pending)
     pending = window.setTimeout(render, 250)
-  })
-  source.addEventListener('scroll', follow)
+  }
+  // A whole new program is compiled at once; only typing waits.
+  loaded = () => {
+    save(editor.text)
+    element('shared').textContent = ''
+    debug.reset()
+    render()
+  }
+  debug.reset()
   startShell()
   render()
 }

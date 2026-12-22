@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <vector>
 
 namespace asmstudio
 {
@@ -34,19 +35,10 @@ namespace asmstudio
 			case ir::Op::Ret:
 			case ir::Op::Load:
 			case ir::Op::Store:
+			case ir::Op::Push:
+			case ir::Op::Pop:
 			default: return false;
 			}
-		}
-
-		[[nodiscard]] bool AllInputsAreConstant(const ir::Instr& instruction, const ir::Function& function) noexcept
-		{
-			if (instruction.inputs.empty())
-			{
-				return false;
-			}
-			return std::ranges::all_of(instruction.inputs, [&function](const ValueId inputId) {
-				return (inputId.value < function.values.size()) && function.values[inputId.value].constant.has_value();
-			});
 		}
 
 		[[nodiscard]] std::optional<ir::Constant> FoldCmp(CmpKind kind, int64_t leftValue, int64_t rightValue) noexcept
@@ -96,6 +88,8 @@ namespace asmstudio
 			case ir::Op::Ret:
 			case ir::Op::Load:
 			case ir::Op::Store:
+			case ir::Op::Push:
+			case ir::Op::Pop:
 			default: return std::nullopt;
 			}
 		}
@@ -143,66 +137,202 @@ namespace asmstudio
 			case ir::Op::Ret:
 			case ir::Op::Load:
 			case ir::Op::Store:
+			case ir::Op::Push:
+			case ir::Op::Pop:
 			default: return std::nullopt;
 			}
+		}
+
+		using Known = std::vector<std::optional<ir::Constant>>; /**< what each value holds, where that is certain */
+
+		// The constant an instruction writes, if everything it reads is known.
+		[[nodiscard]] std::optional<ir::Constant> Evaluate(const ir::Instr& instruction, const Known& known)
+		{
+			if (instruction.op == ir::Op::Const)
+			{
+				return instruction.constVal;
+			}
+			const bool copy{ instruction.op == ir::Op::Copy };
+			if ((!copy && !IsFoldableOp(instruction.op)) || instruction.inputs.empty() ||
+			    !std::ranges::all_of(instruction.inputs, [&known](const ValueId input) {
+				    return (input.value < known.size()) && known[input.value].has_value();
+			    }))
+			{
+				return std::nullopt;
+			}
+
+			const ir::Constant first{ known[instruction.inputs[0].value].value_or(ir::Constant{}) };
+			if (copy)
+			{
+				return first;
+			}
+			if (instruction.inputs.size() == 1)
+			{
+				return FoldUnary(instruction.op, first);
+			}
+			const ir::Constant second{ known[instruction.inputs[1].value].value_or(ir::Constant{}) };
+			if (!std::holds_alternative<int64_t>(first) || !std::holds_alternative<int64_t>(second))
+			{
+				return std::nullopt;
+			}
+			return FoldBinaryInt(instruction.op, std::get<int64_t>(first), std::get<int64_t>(second), instruction.cmpKind);
+		}
+
+		void Apply(const ir::Instr& instruction, Known& known)
+		{
+			if (instruction.output && (instruction.output->value < known.size()))
+			{
+				known[instruction.output->value] = Evaluate(instruction, known);
+			}
+		}
+
+		[[nodiscard]] std::vector<std::size_t> CountWriters(const ir::Function& function)
+		{
+			std::vector<std::size_t> writers(function.values.size(), 0);
+			for (const auto& block : function.blocks)
+			{
+				for (const auto& instruction : block.instrs)
+				{
+					if (instruction.output && (instruction.output->value < writers.size()))
+					{
+						++writers[instruction.output->value];
+					}
+				}
+			}
+			return writers;
+		}
+
+		// What is known on entry to each block, over every path that can reach it; empty for unreachable blocks.
+		[[nodiscard]] std::vector<std::optional<Known>> Propagate(const ir::Function& function)
+		{
+			const auto writers{ CountWriters(function) };
+			Known initial(function.values.size());
+			for (std::size_t value{ 0 }; value < function.values.size(); ++value)
+			{
+				// The simulator reads the constant of a value nothing writes.
+				if (writers[value] == 0)
+				{
+					initial[value] = function.values[value].constant;
+				}
+			}
+
+			const Known afterCall{ initial };
+			std::vector<std::optional<Known>> entry(function.blocks.size());
+			entry.front() = std::move(initial);
+			std::vector<std::size_t> worklist{ 0 };
+
+			while (!worklist.empty())
+			{
+				const std::size_t current{ worklist.back() };
+				worklist.pop_back();
+
+				Known known{ entry[current].value_or(Known{}) };
+				for (const auto& instruction : function.blocks[current].instrs)
+				{
+					Apply(instruction, known);
+
+					std::optional<BlockId> first{ instruction.trueTarget };
+					std::optional<BlockId> second{ instruction.falseTarget };
+					if ((instruction.op == ir::Op::BrTrue) && !instruction.inputs.empty())
+					{
+						// A branch on a known condition has one way out.
+						const auto& condition{ known[instruction.inputs[0].value] };
+						if (condition && std::holds_alternative<bool>(*condition))
+						{
+							(std::get<bool>(*condition) ? second : first) = std::nullopt;
+						}
+					}
+
+					for (const auto target : { first, second })
+					{
+						// A subroutine may have changed anything by the time it returns.
+						const bool returning{ (instruction.op == ir::Op::Call) && (target == instruction.falseTarget) };
+						const Known& leaving{ returning ? afterCall : known };
+						for (std::size_t next{ 0 }; target && (next < function.blocks.size()); ++next)
+						{
+							if (function.blocks[next].id != *target)
+							{
+								continue;
+							}
+							if (!entry[next])
+							{
+								entry[next] = leaving;
+								worklist.push_back(next);
+								continue;
+							}
+							bool lost{ false };
+							for (std::size_t value{ 0 }; value < known.size(); ++value)
+							{
+								auto& held{ (*entry[next])[value] };
+								if (held && (held != leaving[value]))
+								{
+									held = std::nullopt;
+									lost = true;
+								}
+							}
+							if (lost)
+							{
+								worklist.push_back(next);
+							}
+						}
+					}
+				}
+			}
+			return entry;
 		}
 	} // namespace
 
 	[[nodiscard]] bool ConstantFolding::Run(ir::Function& function)
 	{
-		static constexpr std::size_t BinaryInputCount{ 2 };
-
+		if (function.blocks.empty())
+		{
+			return false;
+		}
+		auto entry{ Propagate(function) };
 		bool changed{ false };
 
-		for (auto& block : function.blocks)
+		for (std::size_t block{ 0 }; block < function.blocks.size(); ++block)
 		{
-			for (auto& instruction : block.instrs)
+			auto& reached{ entry[block] };
+			if (!reached.has_value())
 			{
-				if (!AllInputsAreConstant(instruction, function) || !instruction.output)
+				continue;
+			}
+			Known& known{ *reached };
+			for (auto& instruction : function.blocks[block].instrs)
+			{
+				const auto constant{ instruction.output ? Evaluate(instruction, known) : std::nullopt };
+				if (constant && (instruction.op != ir::Op::Const))
 				{
-					continue;
+					instruction.op = ir::Op::Const;
+					instruction.constVal = constant;
+					instruction.cmpKind = std::nullopt;
+					instruction.inputs.clear();
+					changed = true;
 				}
-				if (!IsFoldableOp(instruction.op))
+				Apply(instruction, known);
+			}
+		}
+
+		// A value's own constant ignores control flow, so only a value with one constant writer may keep it.
+		const auto writers{ CountWriters(function) };
+		std::vector<std::optional<ir::Constant>> only(function.values.size());
+		for (const auto& block : function.blocks)
+		{
+			for (const auto& instruction : block.instrs)
+			{
+				if (instruction.output && (instruction.op == ir::Op::Const) && (writers[instruction.output->value] == 1))
 				{
-					continue;
+					only[instruction.output->value] = instruction.constVal;
 				}
-
-				if (instruction.inputs.size() == BinaryInputCount)
-				{
-					const ir::Constant& leftConstant{ function.values[instruction.inputs[0].value].constant.value_or(ir::Constant{}) };
-					const ir::Constant& rightConstant{ function.values[instruction.inputs[1].value].constant.value_or(ir::Constant{}) };
-
-					if (std::holds_alternative<int64_t>(leftConstant) && std::holds_alternative<int64_t>(rightConstant))
-					{
-						const int64_t leftValue{ std::get<int64_t>(leftConstant) };
-						const int64_t rightValue{ std::get<int64_t>(rightConstant) };
-						const auto foldedConstant{ FoldBinaryInt(instruction.op, leftValue, rightValue, instruction.cmpKind) };
-
-						if (foldedConstant)
-						{
-							function.values[instruction.output->value].constant = foldedConstant;
-							instruction.op = ir::Op::Const;
-							instruction.constVal = foldedConstant;
-							instruction.cmpKind = std::nullopt;
-							instruction.inputs.clear();
-							changed = true;
-						}
-					}
-				}
-				else if (instruction.inputs.size() == 1)
-				{
-					const ir::Constant& operand{ function.values[instruction.inputs[0].value].constant.value_or(ir::Constant{}) };
-					const auto foldedConstant{ FoldUnary(instruction.op, operand) };
-
-					if (foldedConstant)
-					{
-						function.values[instruction.output->value].constant = foldedConstant;
-						instruction.op = ir::Op::Const;
-						instruction.constVal = foldedConstant;
-						instruction.inputs.clear();
-						changed = true;
-					}
-				}
+			}
+		}
+		for (std::size_t value{ 0 }; value < function.values.size(); ++value)
+		{
+			if ((writers[value] != 0) && (function.values[value].constant != only[value]))
+			{
+				function.values[value].constant = only[value];
+				changed = true;
 			}
 		}
 		return changed;

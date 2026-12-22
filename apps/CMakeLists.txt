@@ -2,7 +2,7 @@ if(EMSCRIPTEN)
     add_executable(asmstudio_wasm wasm/main.cpp)
     target_link_libraries(asmstudio_wasm PRIVATE asmstudio::engine)
     target_link_options(asmstudio_wasm PRIVATE
-        --bind -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,node -sALLOW_MEMORY_GROWTH=1)
+        --bind -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=web,node -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=1048576)
     set_target_properties(asmstudio_wasm PROPERTIES
         OUTPUT_NAME asmstudio
         RUNTIME_OUTPUT_DIRECTORY "${PROJECT_SOURCE_DIR}/web/src/wasm")

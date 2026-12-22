@@ -1,7 +1,13 @@
+#include <asmstudio/engine/Session.h>
 #include <asmstudio/ir/Module.h>
 #include <asmstudio/opt/Optimizer.h>
 
+#include "../RandomProgram.h"
+
 #include <gtest/gtest.h>
+
+#include <format>
+#include <string>
 
 using namespace asmstudio;
 
@@ -302,4 +308,45 @@ TEST(Optimizer, ReportNamesOutliveTheOptimizer)
 
 	ASSERT_FALSE(report.firedPasses.empty());
 	EXPECT_EQ(report.firedPasses.back(), "dead-code-elim");
+}
+
+namespace
+{
+	std::string Outcome(const asmstudio::engine::Session& session)
+	{
+		const auto run{ session.Run("main") };
+		return run ? asmstudio::engine::ValueText(run->value) : std::string{ SimErrorName(run.error()) };
+	}
+} // namespace
+
+TEST(Optimizer, KeepsTheOutcomeOfRandomPrograms)
+{
+	std::uint32_t state{ 1234 }; // a fixed seed repeats a failure
+	for (int program{ 0 }; program < 2000; ++program)
+	{
+		const std::string source{ asmstudio::testing::RandomProgram(state) };
+		const auto plain{ asmstudio::engine::Session::FromText(source) };
+		ASSERT_TRUE(plain.has_value()) << source;
+		const std::string expected{ Outcome(*plain) };
+
+		for (const auto level : { OptimizationLevel::Basic, OptimizationLevel::Aggressive })
+		{
+			auto optimized{ asmstudio::engine::Session::FromText(source) };
+			ASSERT_TRUE(optimized.has_value());
+			optimized->Optimize(level);
+			ASSERT_EQ(Outcome(*optimized), expected) << source;
+		}
+	}
+}
+
+TEST(Optimizer, ShrinksAProgramOfConstants)
+{
+	auto session{ asmstudio::engine::Session::FromText("mov r0, 2\nadd r0, 3\nmul r0, 4\nret\n") };
+	ASSERT_TRUE(session.has_value());
+
+	session->Optimize(OptimizationLevel::Basic);
+
+	ASSERT_EQ(session->Module().functions[0].blocks.size(), 1U);
+	EXPECT_EQ(session->Module().functions[0].blocks[0].instrs.size(), 2U); // the constant and the return
+	EXPECT_EQ(Outcome(*session), "20");
 }

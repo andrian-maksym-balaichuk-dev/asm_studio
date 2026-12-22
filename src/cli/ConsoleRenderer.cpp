@@ -26,7 +26,7 @@ namespace asmstudio::cli
 	{
 		out << "usage: asmstudio <run|ir|asm|cfg|explain> <file|-> [options]\n"
 		       "  --opt none|basic|aggressive  optimize first (default: none)\n"
-		       "  --target pseudo|arm64        output of `asm` (default: pseudo)\n"
+		       "  --target pseudo|arm64|x86-64 output of `asm` (default: pseudo)\n"
 		       "  --function NAME              function to `run` (default: main)\n"
 		       "  --trace                      print every step of `run`\n";
 	}

@@ -91,6 +91,8 @@ namespace asmstudio
 			case ir::Op::Ret:
 			case ir::Op::Load:
 			case ir::Op::Store:
+			case ir::Op::Push:
+			case ir::Op::Pop:
 			default: return "";
 			}
 		}
@@ -278,7 +280,9 @@ namespace asmstudio
 				break;
 			}
 			case ir::Op::Load:
-			case ir::Op::Store: break; // not implemented in this tier
+			case ir::Op::Store:
+			case ir::Op::Push:
+			case ir::Op::Pop: break; // not implemented in this tier
 			}
 		}
 

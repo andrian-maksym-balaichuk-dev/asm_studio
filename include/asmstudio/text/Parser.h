@@ -9,14 +9,16 @@
 namespace asmstudio::text
 {
 	/**
-	 * @brief Parses assembly text, collecting complaints instead of stopping.
+	 * @brief Parses assembly text into any container with the Add functions and InstructionCount() of ParsedProgram.
 	 *
+	 * @tparam Program Container to fill; it decides how much fits.
 	 * @param src Text the result views into.
 	 * @return The parsed program.
 	 */
-	[[nodiscard]] constexpr ParsedProgram Parse(std::string_view src) noexcept
+	template <typename Program>
+	[[nodiscard]] constexpr Program ParseInto(std::string_view src)
 	{
-		ParsedProgram parsedProgram{};
+		Program parsedProgram{};
 		Lexer lexer{ src };
 
 		auto skipIgnorableTokens = [&](Token& token) {
@@ -94,5 +96,16 @@ namespace asmstudio::text
 		}
 
 		return parsedProgram;
+	}
+
+	/**
+	 * @brief Parses assembly text, collecting complaints instead of stopping.
+	 *
+	 * @param src Text the result views into.
+	 * @return The parsed program.
+	 */
+	[[nodiscard]] constexpr ParsedProgram Parse(std::string_view src) noexcept
+	{
+		return ParseInto<ParsedProgram>(src);
 	}
 } // namespace asmstudio::text

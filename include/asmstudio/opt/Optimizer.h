@@ -56,6 +56,15 @@ namespace asmstudio
 		[[nodiscard]] bool Run(ir::Module& module) const;
 
 		/**
+		 * @brief Optimizes every function in place and reports each change as it happens.
+		 *
+		 * @param module Module to change.
+		 * @param changedBy Called with the pass name each time a pass changes a function.
+		 * @return True if anything changed.
+		 */
+		[[nodiscard]] bool Run(ir::Module& module, const std::function<void(std::string_view)>& changedBy) const;
+
+		/**
 		 * @brief Replaces all passes with the set of a level.
 		 *
 		 * @param level Level to apply.
@@ -88,9 +97,11 @@ namespace asmstudio
 		 *
 		 * @param function Function to change.
 		 * @param fired Receives the names of passes that changed something, or nullptr.
+		 * @param changedBy Called after each change, if set.
 		 * @return True if anything changed.
 		 */
-		[[nodiscard]] bool RunFixpoint(ir::Function& function, std::vector<std::string_view>* fired) const;
+		[[nodiscard]] bool
+		RunFixpoint(ir::Function& function, std::vector<std::string_view>* fired, const std::function<void(std::string_view)>& changedBy = {}) const;
 
 		std::vector<PassEntry> m_passes;
 		mutable std::vector<std::string_view> m_lastFiredPasses;
@@ -119,7 +130,29 @@ namespace asmstudio
 		[[nodiscard]] static bool Run(ir::Function& function);
 	};
 	/**
-	 * @brief Removes instructions whose result nothing reads.
+	 * @brief Reads the source of a copy instead of the copy, and writes results where they are copied to.
+	 */
+	struct CopyPropagation
+	{
+		/**
+		 * @brief Gives the pass name.
+		 *
+		 * @return "copy-propagation".
+		 */
+		[[nodiscard]] static constexpr std::string_view Name() noexcept
+		{
+			return "copy-propagation";
+		}
+		/**
+		 * @brief Applies the pass in place.
+		 *
+		 * @param function Function to change.
+		 * @return True if anything changed.
+		 */
+		[[nodiscard]] static bool Run(ir::Function& function);
+	};
+	/**
+	 * @brief Removes instructions whose result nothing can read afterwards. Instructions that can fail stay.
 	 */
 	struct DeadCodeElim
 	{

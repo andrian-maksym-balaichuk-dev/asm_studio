@@ -69,7 +69,11 @@ namespace asmstudio
 					if (instruction.trueTarget)
 					{
 						const std::string destNodeId{ BlockNodeId(function.name, *instruction.trueTarget) };
-						const std::string edgeLabel{ (instruction.op == ir::Op::BrTrue) ? "T" : "" };
+						std::string edgeLabel{ (instruction.op == ir::Op::BrTrue) ? "T" : "" };
+						if (instruction.op == ir::Op::Call)
+						{
+							edgeLabel = "call";
+						}
 						outputStream << "    \"" << sourceNodeId << "\" -> \"" << destNodeId << "\"";
 						if (!edgeLabel.empty())
 						{
@@ -80,7 +84,8 @@ namespace asmstudio
 					if (instruction.falseTarget)
 					{
 						const std::string destNodeId{ BlockNodeId(function.name, *instruction.falseTarget) };
-						outputStream << "    \"" << sourceNodeId << "\" -> \"" << destNodeId << "\" [label=\"F\"];\n";
+						outputStream << "    \"" << sourceNodeId << "\" -> \"" << destNodeId << "\" [label=\""
+						             << ((instruction.op == ir::Op::Call) ? "return to" : "F") << "\"];\n";
 					}
 				}
 			}

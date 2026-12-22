@@ -1,7 +1,7 @@
 // The command line under the editor. It only presses the page's own buttons and links.
 import { crash } from './effects'
 
-const sections = ['playground', 'assembly', 'modules']
+const sections = ['playground', 'assembly', 'language', 'modules']
 
 const buttons = (group: string) => [...document.querySelectorAll<HTMLButtonElement>(`#${group} button`)]
 const names = (group: string) => buttons(group).map((button) => button.textContent!.toLowerCase())
@@ -13,6 +13,7 @@ function answer(command: string): string {
       `view:     ${names('tabs').join(' | ')}`,
       `optimize: ${names('level').join(' | ')}`,
       `example:  ${names('examples').join(' | ')}`,
+      `debug:    ${names('debugbar').join(' | ')}`,
       `go to:    ${sections.join(' | ')}`,
       'other:    ls | github | clear | help',
     ].join('\n')
@@ -31,10 +32,10 @@ function answer(command: string): string {
     document.getElementById(command)!.scrollIntoView()
     return `opening ${command}…`
   }
-  for (const group of ['tabs', 'level', 'examples']) {
+  for (const group of ['tabs', 'level', 'examples', 'debugbar']) {
     const button = buttons(group).find((candidate) => {
       const name = candidate.textContent!.toLowerCase()
-      return name === command || name === `${command}.asm`
+      return name === command || name === `${command}.asm` || name === `${command}.mc`
     })
     if (button) {
       button.click()

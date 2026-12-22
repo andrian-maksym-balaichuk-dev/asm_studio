@@ -26,6 +26,8 @@ namespace asmstudio
 		TypeMismatch,
 		UnreachableInstruction,
 		MaxStepsExceeded,
+		StackUnderflow,
+		BadAddress,
 	};
 
 	/**
@@ -44,6 +46,8 @@ namespace asmstudio
 		case SimError::TypeMismatch: return "type mismatch";
 		case SimError::UnreachableInstruction: return "unreachable instruction";
 		case SimError::MaxStepsExceeded: return "max steps exceeded";
+		case SimError::StackUnderflow: return "pop from an empty stack";
+		case SimError::BadAddress: return "address out of bounds";
 		}
 		return "unknown error";
 	}
@@ -60,7 +64,7 @@ namespace asmstudio
 	};
 
 	/**
-	 * @brief Interprets IR one instruction at a time. Load and Store do nothing yet.
+	 * @brief Interprets IR one instruction at a time.
 	 */
 	class Simulator
 	{
@@ -68,6 +72,9 @@ namespace asmstudio
 		static constexpr std::size_t DefaultMaxSteps{ 100'000 };
 		static constexpr std::size_t MaxSnapshots{ 1'000 }; /**< Snapshots Step() and Rewind() keep. */
 		static constexpr std::size_t DefaultMaxCallDepth{ 64 };
+		static constexpr std::size_t MaxLocalCallDepth{ 1'024 };
+		static constexpr std::size_t MaxStackValues{ 1'024 };
+		static constexpr std::size_t MemoryWords{ 1'024 }; /**< valid addresses are 0 to MemoryWords - 1 */
 
 		/**
 		 * @brief Prepares a module for running.
@@ -79,12 +86,45 @@ namespace asmstudio
 		explicit Simulator(const ir::Module& module, std::size_t maxSteps = DefaultMaxSteps, std::size_t maxCallDepth = DefaultMaxCallDepth);
 
 		/**
+		 * @brief Turns off the snapshots Rewind() needs, which cost a copy of the state per instruction.
+		 */
+		void DisableHistory() noexcept
+		{
+			m_keepHistory = false;
+		}
+
+		/**
 		 * @brief Resets, then runs a function to its end.
 		 *
 		 * @param functionName Function to run.
 		 * @return The last value returned, empty for a void run, or the error.
 		 */
 		[[nodiscard]] std::expected<std::optional<RegValue>, SimError> Run(std::string_view functionName);
+
+		/**
+		 * @brief Resets and enters a function without running it; Step() then executes it.
+		 *
+		 * @param functionName Function to enter.
+		 * @return Nothing, or UnknownFunction.
+		 */
+		[[nodiscard]] std::expected<void, SimError> Start(std::string_view functionName);
+
+		/**
+		 * @brief Gives the instruction Step() would execute.
+		 *
+		 * @return The instruction, or nullptr when finished or past the end of a block.
+		 */
+		[[nodiscard]] const ir::Instr* NextInstruction() const noexcept;
+
+		/**
+		 * @brief Gives the value of the last return executed.
+		 *
+		 * @return The value, or empty before any value was returned.
+		 */
+		[[nodiscard]] std::optional<RegValue> Result() const noexcept
+		{
+			return m_returns.empty() ? std::optional<RegValue>{} : std::optional<RegValue>{ m_returns.back() };
+		}
 
 		/**
 		 * @brief Executes one instruction of an unfinished run. After Run() there is nothing to do until Rewind().
@@ -232,6 +272,15 @@ namespace asmstudio
 		 */
 		[[nodiscard]] StepResult HandleCallOp(SimFrame& frame, const ir::Instr& instr);
 		/**
+		 * @brief Executes Push, Pop, Load or Store.
+		 *
+		 * @param frame Frame of the running function.
+		 * @param instr Instruction to execute.
+		 * @param function Function being run.
+		 * @return True while more remain, or the error.
+		 */
+		[[nodiscard]] StepResult HandleMemoryOp(SimFrame& frame, const ir::Instr& instr, const ir::Function& function);
+		/**
 		 * @brief Pops the frame; this can invalidate frame.
 		 *
 		 * @param frame Frame of the running function.
@@ -284,6 +333,7 @@ namespace asmstudio
 		std::vector<RegValue> m_returns; /**< return values per call */
 		std::vector<TraceStep> m_steps;  /**< every step of the last Run() */
 		bool m_done{ true };
+		bool m_keepHistory{ true };
 		std::size_t m_stepCount{ 0 };
 	};
 } // namespace asmstudio

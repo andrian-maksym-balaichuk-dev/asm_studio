@@ -2,9 +2,11 @@
 
 #include <asmstudio/support/Overloaded.h>
 
+#include <algorithm>
 #include <cmath>
 #include <expected>
 #include <functional>
+#include <utility>
 
 namespace asmstudio
 {
@@ -130,6 +132,8 @@ namespace asmstudio
 				case ir::Op::Ret:
 				case ir::Op::Load:
 				case ir::Op::Store:
+				case ir::Op::Push:
+				case ir::Op::Pop:
 				default: return leftArg;
 				}
 			}
@@ -226,23 +230,10 @@ namespace asmstudio
 
 	std::expected<std::optional<RegValue>, SimError> Simulator::Run(std::string_view functionName)
 	{
-		const FunctionCache* functionCache{ FindFunctionCache(functionName) };
-		if ((functionCache == nullptr) || (functionCache->function == nullptr))
+		if (const auto started{ Start(functionName) }; !started)
 		{
-			return std::unexpected(SimError::UnknownFunction);
+			return std::unexpected(started.error());
 		}
-		const ir::Function& function{ *functionCache->function };
-
-		Reset();
-		m_done = false;
-		m_state.callStack.reserve(m_maxCallDepth);
-
-		SimFrame initialFrame{};
-		initialFrame.functionName = std::string{ function.name };
-		initialFrame.values.resize(function.values.size());
-		initialFrame.block = (function.EntryBlock() != nullptr) ? function.EntryBlock()->id : BlockId{ 0 };
-		initialFrame.pc = 0;
-		m_state.callStack.push_back(std::move(initialFrame));
 
 		while (!m_done)
 		{
@@ -270,6 +261,40 @@ namespace asmstudio
 			return std::optional<RegValue>{};
 		}
 		return std::optional<RegValue>{ m_returns.back() };
+	}
+
+	std::expected<void, SimError> Simulator::Start(const std::string_view functionName)
+	{
+		const FunctionCache* functionCache{ FindFunctionCache(functionName) };
+		if ((functionCache == nullptr) || (functionCache->function == nullptr))
+		{
+			return std::unexpected(SimError::UnknownFunction);
+		}
+		const ir::Function& function{ *functionCache->function };
+
+		Reset();
+		m_done = false;
+		m_state.callStack.reserve(m_maxCallDepth);
+
+		SimFrame initialFrame{};
+		initialFrame.functionName = std::string{ function.name };
+		initialFrame.values.resize(function.values.size());
+		initialFrame.block = (function.EntryBlock() != nullptr) ? function.EntryBlock()->id : BlockId{ 0 };
+		initialFrame.pc = 0;
+		m_state.callStack.push_back(std::move(initialFrame));
+		return {};
+	}
+
+	const ir::Instr* Simulator::NextInstruction() const noexcept
+	{
+		if (m_done || m_state.callStack.empty())
+		{
+			return nullptr;
+		}
+		const SimFrame& frame{ m_state.callStack.back() };
+		const FunctionCache* functionCache{ FindFunctionCache(frame.functionName) };
+		const ir::Block* block{ (functionCache != nullptr) ? FindBlock(*functionCache, frame.block) : nullptr };
+		return ((block != nullptr) && (frame.pc < block->instrs.size())) ? &block->instrs[frame.pc] : nullptr;
 	}
 
 	std::expected<bool, SimError> Simulator::Step()
@@ -300,6 +325,10 @@ namespace asmstudio
 
 	void Simulator::Snapshot()
 	{
+		if (!m_keepHistory)
+		{
+			return;
+		}
 		if (m_history.size() == MaxSnapshots)
 		{
 			m_history.pop_front();
@@ -415,7 +444,63 @@ namespace asmstudio
 		case ir::Op::Call: return HandleCallOp(frame, instruction);
 		case ir::Op::Ret: return HandleRetOp(frame, instruction, function);
 		case ir::Op::Load:
-		case ir::Op::Store: break; // not implemented in basic simulation tier
+		case ir::Op::Store:
+		case ir::Op::Push:
+		case ir::Op::Pop: return HandleMemoryOp(frame, instruction, function);
+		}
+		return !m_done;
+	}
+
+	Simulator::StepResult Simulator::HandleMemoryOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
+	{
+		std::vector<RegValue> operands{};
+		for (const ValueId input : instruction.inputs)
+		{
+			const auto value{ ReadValue(frame, function, input) };
+			if (!value)
+			{
+				return std::unexpected(value.error());
+			}
+			operands.push_back(*value);
+		}
+
+		if (instruction.op == ir::Op::Push)
+		{
+			if (m_state.stack.size() == MaxStackValues)
+			{
+				return std::unexpected(SimError::StackOverflow);
+			}
+			m_state.stack.push_back(operands.at(0));
+		}
+		else if (instruction.op == ir::Op::Pop)
+		{
+			if (m_state.stack.empty())
+			{
+				return std::unexpected(SimError::StackUnderflow);
+			}
+			if (instruction.output)
+			{
+				WriteValue(frame, *instruction.output, m_state.stack.back());
+			}
+			m_state.stack.pop_back();
+		}
+		else
+		{
+			const auto* const address{ std::get_if<std::int64_t>(&operands.at(0)) };
+			if ((address == nullptr) || (*address < 0) || (std::cmp_greater_equal(*address, MemoryWords)))
+			{
+				return std::unexpected(SimError::BadAddress);
+			}
+			const auto word{ static_cast<std::size_t>(*address) };
+			if (instruction.op == ir::Op::Store)
+			{
+				m_state.memory.resize(std::max(m_state.memory.size(), word + 1), RegValue{ std::int64_t{ 0 } });
+				m_state.memory[word] = operands.at(1);
+			}
+			else if (instruction.output)
+			{
+				WriteValue(frame, *instruction.output, (word < m_state.memory.size()) ? m_state.memory[word] : RegValue{ std::int64_t{ 0 } });
+			}
 		}
 		return !m_done;
 	}
@@ -584,8 +669,21 @@ namespace asmstudio
 		return !m_done;
 	}
 
-	Simulator::StepResult Simulator::HandleCallOp(SimFrame& /*frame*/, const ir::Instr& instruction)
+	Simulator::StepResult Simulator::HandleCallOp(SimFrame& frame, const ir::Instr& instruction)
 	{
+		// A call into this function: registers, stack and memory stay shared.
+		if (!instruction.callee && instruction.trueTarget && instruction.falseTarget)
+		{
+			if (frame.returns.size() == MaxLocalCallDepth)
+			{
+				return std::unexpected(SimError::StackOverflow);
+			}
+			frame.returns.push_back(*instruction.falseTarget);
+			frame.block = *instruction.trueTarget;
+			frame.pc = 0;
+			return !m_done;
+		}
+
 		if (!instruction.callee)
 		{
 			return !m_done;
@@ -609,6 +707,14 @@ namespace asmstudio
 
 	Simulator::StepResult Simulator::HandleRetOp(SimFrame& frame, const ir::Instr& instruction, const ir::Function& function)
 	{
+		if (!frame.returns.empty())
+		{
+			frame.block = frame.returns.back();
+			frame.returns.pop_back();
+			frame.pc = 0;
+			return !m_done;
+		}
+
 		if (!instruction.inputs.empty())
 		{
 			auto returnResult{ ReadValue(frame, function, instruction.inputs[0]) };

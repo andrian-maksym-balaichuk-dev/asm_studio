@@ -75,7 +75,8 @@ TEST(TextLowering, SignedOverflowWraps)
 TEST(TextLowering, RejectsBadInputWithALineNumber)
 {
 	EXPECT_NE(ErrorsOf("mov r0, 0\njmp nowhere").find("error:2"), std::string::npos);
-	EXPECT_NE(ErrorsOf("push r0").find("not supported"), std::string::npos);
+	EXPECT_NE(ErrorsOf("push").find("one operand"), std::string::npos);
+	EXPECT_NE(ErrorsOf("pop 5").find("register"), std::string::npos);
 	EXPECT_NE(ErrorsOf("mov r16, 1").find("register"), std::string::npos);
 	EXPECT_NE(ErrorsOf("mov r0, 99999999999999999999").find("64-bit"), std::string::npos);
 	EXPECT_NE(ErrorsOf("add r0").find("64-bit"), std::string::npos);
@@ -87,6 +88,6 @@ TEST(TextLowering, RejectsBadInputWithALineNumber)
 TEST(TextLowering, RejectsMoreInstructionsThanTheLimit)
 {
 	std::string source{};
-	for (int i{ 0 }; i < 257; ++i) { source += "add r0, 1\n"; }
+	for (int i{ 0 }; i < 2049; ++i) { source += "add r0, 1\n"; }
 	EXPECT_NE(ErrorsOf(source).find("too many instructions"), std::string::npos);
 }

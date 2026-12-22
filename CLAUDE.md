@@ -5,10 +5,10 @@ C++23 compiler playground: library modules, CLI, web UI. CMake 3.25+, GoogleTest
 ## Layout
 
 - `include/asmstudio/<module>/`, `src/<module>/`: one static library per module, listed in `src/CMakeLists.txt`.
-- Dependency order: support, ir, then dsl/text/opt/sim/emit/analysis, then engine, then cli.
+- Dependency order: support, ir, then dsl/text/lang/opt/sim/emit/analysis, then engine, then cli.
 - Only `cli` and `apps/` may do input or output. User interfaces talk to `engine::Session`.
 - `apps/`: thin executables (`cli`, `demo`, `wasm`). `web/`: Vite front end over the WASM module.
-- `tests/<module>/<Unit>Test.cpp`, `benchmarks/`, `examples/*.asm`.
+- `tests/<module>/<Unit>Test.cpp`, `benchmarks/`, `examples/*.{asm,mc}`.
 
 ## Commands
 

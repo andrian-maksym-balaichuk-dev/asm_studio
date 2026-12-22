@@ -68,6 +68,15 @@ namespace asmstudio::ir
 		return FindBlockIn(*this, blockId);
 	}
 
+	bool Function::HasLocalCalls() const noexcept
+	{
+		return std::ranges::any_of(blocks, [](const Block& block) {
+			return std::ranges::any_of(block.instrs, [](const Instr& instruction) {
+				return (instruction.op == Op::Call) && instruction.trueTarget.has_value();
+			});
+		});
+	}
+
 	void Function::RebuildBlockIndex()
 	{
 		blockIndex.clear();

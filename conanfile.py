@@ -58,5 +58,5 @@ class AsmStudioConan(ConanFile):
         self.cpp_info.set_property("cmake_file_name", "asmstudio")
         self.cpp_info.set_property("cmake_target_name", "asmstudio::asmstudio")
         # Dependents before their dependencies, for the linker.
-        modules = ("engine", "analysis", "emit", "sim", "opt", "text", "dsl", "ir", "support")
+        modules = ("engine", "analysis", "emit", "sim", "opt", "text", "lang", "dsl", "ir", "support")
         self.cpp_info.libs = [f"asmstudio_{module}" for module in modules]

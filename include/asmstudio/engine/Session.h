@@ -1,5 +1,6 @@
 #pragma once
 
+#include <asmstudio/emit/NativeEmitter.h>
 #include <asmstudio/ir/Module.h>
 #include <asmstudio/opt/Optimizer.h>
 #include <asmstudio/sim/Simulator.h>
@@ -26,6 +27,7 @@ namespace asmstudio::engine
 	{
 		Pseudo,
 		Arm64,
+		X64,
 	};
 
 	/**
@@ -40,6 +42,54 @@ namespace asmstudio::engine
 	/**
 	 * @brief One loaded program and everything a user interface can ask about it.
 	 */
+	/**
+	 * @brief Instructions Session::Debug() records before it gives up.
+	 */
+	constexpr std::size_t MaxDebugInstructions{ 20'000 };
+
+	/**
+	 * @brief The program after one more pass changed it.
+	 */
+	struct Stage
+	{
+		std::string pass; /**< empty for the program as loaded */
+		std::string ir;
+		std::size_t instructions{};
+		std::optional<std::size_t> steps; /**< empty when the run fails */
+	};
+
+	/**
+	 * @brief A register that an executed line wrote.
+	 */
+	struct RegisterWrite
+	{
+		std::size_t index{}; /**< into DebugTrace::registers */
+		std::string value;
+	};
+
+	/**
+	 * @brief One executed source line.
+	 */
+	struct DebugStep
+	{
+		std::uint32_t line{};
+		BlockId block{};
+		std::vector<RegisterWrite> writes;
+		std::vector<RegisterWrite> memory;             /**< index is the address */
+		std::optional<std::vector<std::string>> stack; /**< the whole stack, when the line changed it */
+	};
+
+	/**
+	 * @brief A whole run, line by line. Registers start at 0.
+	 */
+	struct DebugTrace
+	{
+		std::vector<std::string> registers; /**< names of the values the program uses */
+		std::vector<DebugStep> steps;
+		std::optional<std::string> result; /**< set when the program returned */
+		std::optional<std::string> error;  /**< why it stopped; the last step is the failing line */
+	};
+
 	class Session
 	{
 	public:
@@ -105,8 +155,43 @@ namespace asmstudio::engine
 		 */
 		[[nodiscard]] std::expected<RunResult, SimError> Run(std::string_view function) const;
 
+		/**
+		 * @brief Shows where native code keeps each value.
+		 *
+		 * @param arch Processor to target.
+		 * @return One entry per value the program uses.
+		 */
+		[[nodiscard]] std::vector<Location> Registers(NativeArch arch) const;
+		/**
+		 * @brief Gives the assembly a C-like program was compiled to.
+		 *
+		 * @return The assembly, or empty when the source already was assembly.
+		 */
+		[[nodiscard]] const std::string& GeneratedAssembly() const noexcept;
+		/**
+		 * @brief Optimizes a copy of the program and keeps every intermediate state.
+		 *
+		 * @param level Passes to apply.
+		 * @return The program as loaded, then one entry per change.
+		 */
+		[[nodiscard]] std::vector<Stage> Stages(OptimizationLevel level) const;
+		/**
+		 * @brief Counts the IR instructions of all functions.
+		 *
+		 * @return The count.
+		 */
+		[[nodiscard]] std::size_t InstructionCount() const noexcept;
+		/**
+		 * @brief Runs a function and records what each source line did, also when the run fails.
+		 *
+		 * @param function Function to run.
+		 * @return The trace, cut off after MaxDebugInstructions.
+		 */
+		[[nodiscard]] DebugTrace Debug(std::string_view function) const;
+
 	private:
 		ir::Module m_module;
+		std::string m_generated;
 	};
 
 	/**

@@ -39,10 +39,12 @@ namespace asmstudio::ir
 		Cmp,    /**< output = bool; cmpKind set; inputs = [lhs, rhs] */
 		Jmp,    /**< unconditional; trueTarget set */
 		BrTrue, /**< inputs = [cond]; trueTarget = then, falseTarget = else */
-		Call,   /**< callee set; inputs = args; output = return value (optional) */
-		Ret,    /**< inputs = [value] (optional) */
-		Load,   /**< inputs = [addr]; output = value */
-		Store,  /**< inputs = [addr, value] */
+		Call, /**< callee set; inputs = args; output = return value (optional). Without callee: trueTarget = subroutine in this function, falseTarget = where its Ret comes back to */
+		Ret,  /**< inputs = [value] (optional). After a local Call it returns there instead of ending the function */
+		Load, /**< inputs = [addr]; output = value */
+		Store, /**< inputs = [addr, value] */
+		Push,  /**< inputs = [value] */
+		Pop,   /**< output = the value pushed last */
 	};
 
 	/**
@@ -76,6 +78,8 @@ namespace asmstudio::ir
 		case Op::Ret: return "ret";
 		case Op::Load: return "load";
 		case Op::Store: return "store";
+		case Op::Push: return "push";
+		case Op::Pop: return "pop";
 		}
 		return "?";
 	}
@@ -110,7 +114,9 @@ namespace asmstudio::ir
 		case Op::Call:
 		case Op::Ret:
 		case Op::Load:
-		case Op::Store: return false;
+		case Op::Store:
+		case Op::Push:
+		case Op::Pop: return false;
 		}
 	}
 
@@ -121,6 +127,8 @@ namespace asmstudio::ir
 	{
 		DataType type{ DataType::Void };
 		std::optional<Constant> constant; /**< set only for Const instructions */
+		// NOLINTNEXTLINE(readability-redundant-member-init): lets { type, constant } omit it without a warning.
+		std::string name{}; /**< source name such as "r0"; empty for temporaries */
 	};
 
 	/**
@@ -136,6 +144,7 @@ namespace asmstudio::ir
 		std::optional<std::string> callee; /**< for Call */
 		std::optional<CmpKind> cmpKind;    /**< for Cmp */
 		std::optional<Constant> constVal;  /**< for Const — mirrors Value::constant */
+		std::uint32_t line{};              /**< 1-based source line; 0 for generated instructions */
 
 		/**
 		 * @brief Gives the mnemonic of op.
@@ -160,11 +169,11 @@ namespace asmstudio::ir
 		/**
 		 * @brief Checks whether the instruction ends a block.
 		 *
-		 * @return True for Jmp, BrTrue and Ret.
+		 * @return True for Jmp, BrTrue, Ret and a local Call.
 		 */
 		[[nodiscard]] constexpr bool IsTerminator() const noexcept
 		{
-			return op == Op::Jmp || op == Op::BrTrue || op == Op::Ret;
+			return op == Op::Jmp || op == Op::BrTrue || op == Op::Ret || (op == Op::Call && trueTarget.has_value());
 		}
 	};
 
@@ -232,6 +241,13 @@ namespace asmstudio::ir
 		 * @return The block, or nullptr.
 		 */
 		[[nodiscard]] Block* FindBlock(BlockId blockId) noexcept;
+
+		/**
+		 * @brief Checks for calls into this function's own blocks.
+		 *
+		 * @return True if any Call has a target block.
+		 */
+		[[nodiscard]] bool HasLocalCalls() const noexcept;
 
 		/**
 		 * @brief Refills blockIndex. Call it after adding, removing or reordering blocks.

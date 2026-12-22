@@ -8,12 +8,65 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace asmstudio::text
 {
 	namespace
 	{
 		constexpr std::size_t RegisterCount{ 16 };
+		// Compiled programs are far longer than the fixed arrays of ParsedProgram hold.
+		constexpr std::size_t MaxLoweredInstructions{ 2'048 };
+		constexpr std::size_t MaxLoweredLabels{ 256 };
+
+		struct LargeProgram
+		{
+			std::vector<ParsedInstruction> instructions;
+			std::vector<ParsedLabel> labels;
+			std::vector<ParseDiagnostic> diagnostics;
+
+			[[nodiscard]] std::size_t InstructionCount() const noexcept
+			{
+				return instructions.size();
+			}
+			[[nodiscard]] std::size_t LabelCount() const noexcept
+			{
+				return labels.size();
+			}
+			[[nodiscard]] std::size_t DiagCount() const noexcept
+			{
+				return diagnostics.size();
+			}
+
+			void AddInstruction(const std::string_view mnemonic, const std::string_view firstOperand, const std::string_view secondOperand, const std::uint32_t line)
+			{
+				if (instructions.size() == MaxLoweredInstructions)
+				{
+					AddDiagnostic("too many instructions (limit 2048)", line, 0U, true);
+					return;
+				}
+				instructions.push_back(
+				    { .mnemonic = mnemonic, .firstOperand = firstOperand, .secondOperand = secondOperand, .line = line });
+			}
+
+			void AddLabel(const std::string_view name, const std::uint32_t instructionIndex, const std::uint32_t line)
+			{
+				if (labels.size() == MaxLoweredLabels)
+				{
+					AddDiagnostic("too many labels (limit 256)", line, 0U, true);
+					return;
+				}
+				labels.push_back({ .name = name, .instructionIndex = instructionIndex, .line = line });
+			}
+
+			void AddDiagnostic(const std::string_view message, const std::uint32_t line, const std::uint32_t col, const bool isError)
+			{
+				if (diagnostics.size() < MaxDiagnostics)
+				{
+					diagnostics.push_back({ .message = message, .line = line, .col = col, .isError = isError });
+				}
+			}
+		};
 
 		[[nodiscard]] std::optional<CmpKind> JumpCondition(const std::string_view mnemonic) noexcept
 		{
@@ -59,15 +112,23 @@ namespace asmstudio::text
 		class Lowerer
 		{
 		public:
-			explicit Lowerer(const ParsedProgram& program) : m_program{ program } {}
+			explicit Lowerer(const LargeProgram& program) : m_program{ program } {}
 
 			[[nodiscard]] std::expected<ir::Module, DiagnosticBag> Run()
 			{
 				// The entry block only initialises, so a jump back to the first line does not reset registers.
 				const std::size_t entry{ AddBlock("entry") };
-				for (ValueId& slot : m_registers) { slot = NewValue(); }
+				for (std::size_t number{ 0 }; number < RegisterCount; ++number)
+				{
+					m_registers[number] = NewValue();
+					m_function.values[m_registers[number].value].name = std::format("r{}", number);
+				}
 				m_compareLeft = NewValue();
 				m_compareRight = NewValue();
+				for (std::size_t i{ 0 }; i < m_program.InstructionCount(); ++i)
+				{
+					m_hasCalls = m_hasCalls || (m_program.instructions[i].mnemonic == "call");
+				}
 
 				CreateLabelBlocks();
 				InitialiseUsedSlots(entry);
@@ -77,7 +138,9 @@ namespace asmstudio::text
 				for (std::size_t index{ 0 }; index < m_program.InstructionCount(); ++index)
 				{
 					static_cast<void>(EnterBlockAt(index, terminated));
+					m_line = m_program.instructions[index].line;
 					terminated = LowerInstruction(m_program.instructions[index]);
+					m_line = 0;
 				}
 				// A label after the last instruction, or a fall off the end, returns r0.
 				terminated = EnterBlockAt(m_program.InstructionCount(), terminated);
@@ -190,6 +253,7 @@ namespace asmstudio::text
 
 			void Emit(ir::Instr instruction, const std::size_t block)
 			{
+				instruction.line = m_line;
 				m_function.blocks[block].instrs.push_back(std::move(instruction));
 			}
 
@@ -292,7 +356,12 @@ namespace asmstudio::text
 					const std::string_view operand{ instruction.firstOperand.empty() ? "r0" : instruction.firstOperand };
 					if (const auto value{ Source(instruction, operand) })
 					{
-						Return(*value);
+						// A caller reads the result from r0, so with calls every return goes through it.
+						if (m_hasCalls && (*value != m_registers[0]))
+						{
+							Copy(*value, m_registers[0], m_current);
+						}
+						Return(m_hasCalls ? m_registers[0] : *value);
 					}
 					return true;
 				}
@@ -310,10 +379,21 @@ namespace asmstudio::text
 					return false;
 				}
 
+				if (mnemonic == "call")
+				{
+					Call(instruction);
+					return false;
+				}
+				if ((mnemonic == "push") || (mnemonic == "pop") || (mnemonic == "load") || (mnemonic == "store"))
+				{
+					Memory(instruction);
+					return false;
+				}
+
 				const auto operation{ ArithmeticOp(mnemonic) };
 				if ((mnemonic != "mov") && (mnemonic != "cmp") && !operation)
 				{
-					Error(instruction.line, std::format("'{}' is not supported yet", mnemonic));
+					Error(instruction.line, std::format("unknown instruction '{}'", mnemonic));
 					return false;
 				}
 
@@ -354,6 +434,66 @@ namespace asmstudio::text
 				return false;
 			}
 
+			void Call(const ParsedInstruction& instruction)
+			{
+				const auto target{ Target(instruction) };
+				if (!target)
+				{
+					return;
+				}
+				const std::size_t next{ AddBlock(std::format("return_{}", m_function.blocks.size())) };
+				ir::Instr call{};
+				call.op = ir::Op::Call;
+				call.trueTarget = m_function.blocks[*target].id;
+				call.falseTarget = m_function.blocks[next].id;
+				Emit(std::move(call), m_current);
+				m_current = next;
+			}
+
+			// push x | pop r | load r, address | store address, x
+			void Memory(const ParsedInstruction& instruction)
+			{
+				const std::string_view mnemonic{ instruction.mnemonic };
+				const bool single{ (mnemonic == "push") || (mnemonic == "pop") };
+				if (instruction.firstOperand.empty() || (instruction.secondOperand.empty() != single))
+				{
+					Error(instruction.line, std::format("'{}' takes {}", mnemonic, single ? "one operand" : "two operands"));
+					return;
+				}
+
+				ir::Instr access{};
+				if ((mnemonic == "pop") || (mnemonic == "load"))
+				{
+					access.op = (mnemonic == "pop") ? ir::Op::Pop : ir::Op::Load;
+					access.output = Register(instruction.firstOperand);
+					if (!access.output)
+					{
+						Error(instruction.line, std::format("'{}': the first operand must be a register", mnemonic));
+						return;
+					}
+				}
+				else
+				{
+					access.op = (mnemonic == "push") ? ir::Op::Push : ir::Op::Store;
+				}
+
+				for (const std::string_view operand :
+				     { (access.output ? std::string_view{} : instruction.firstOperand), instruction.secondOperand })
+				{
+					if (operand.empty())
+					{
+						continue;
+					}
+					const auto value{ Source(instruction, operand) };
+					if (!value)
+					{
+						return;
+					}
+					access.inputs.push_back(*value);
+				}
+				Emit(std::move(access), m_current);
+			}
+
 			void ConditionalJump(const ParsedInstruction& instruction, const CmpKind condition)
 			{
 				const auto target{ Target(instruction) };
@@ -380,7 +520,7 @@ namespace asmstudio::text
 				m_current = next;
 			}
 
-			const ParsedProgram& m_program;
+			const LargeProgram& m_program;
 			ir::Function m_function{ .name = "main", .blocks = {}, .values = {}, .blockIndex = {} };
 			DiagnosticBag m_diagnostics;
 			std::map<std::string_view, std::size_t> m_labels;
@@ -389,12 +529,14 @@ namespace asmstudio::text
 			ValueId m_compareLeft{};
 			ValueId m_compareRight{};
 			std::size_t m_current{};
+			std::uint32_t m_line{};
+			bool m_hasCalls{};
 		};
 	} // namespace
 
 	std::expected<ir::Module, DiagnosticBag> Lower(const std::string_view source)
 	{
-		const ParsedProgram program{ Parse(source) };
+		const auto program{ ParseInto<LargeProgram>(source) };
 		if (program.DiagCount() > 0)
 		{
 			// Every parser complaint means part of the line was skipped, so none is only a warning.
