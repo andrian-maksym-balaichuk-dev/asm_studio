@@ -3,7 +3,6 @@
 #include <asmstudio/dsl/Expr.h>
 #include <asmstudio/dsl/Function.h>
 #include <asmstudio/dsl/Lowering.h>
-#include <asmstudio/emit/Arm64Emitter.h>
 #include <asmstudio/emit/PseudoEmitter.h>
 #include <asmstudio/support/Diagnostic.h>
 
@@ -126,26 +125,6 @@ TEST(Tooling, CfgDotIncludesBlocksAndEdges)
 	EXPECT_NE(moduleDot.find("digraph cfg"), std::string::npos);
 }
 
-TEST(Tooling, Arm64EmitterGeneratesAssemblyText)
-{
-	const ir::Module module = BuildModule("arm64", [](Function& function) {
-		Variable& leftValue = function.CreateInt("lhs", 0);
-		Variable& rightValue = function.CreateInt("rhs", 0);
-		function.Assign(leftValue, Expr(int64_t(2)));
-		function.Assign(rightValue, Expr(int64_t(3)));
-		function.Return(Add(Expr(leftValue), Expr(rightValue)));
-	});
-
-	const std::string functionAssembly = EmitArm64AsmVolatile(module.functions.front(), Arm64Platform::Linux);
-	EXPECT_NE(functionAssembly.find("asm volatile"), std::string::npos);
-	EXPECT_NE(functionAssembly.find("add"), std::string::npos);
-	EXPECT_NE(functionAssembly.find("ret"), std::string::npos);
-
-	const std::string moduleAssembly = EmitArm64AsmVolatile(module, Arm64Platform::MacOs);
-	EXPECT_NE(moduleAssembly.find("ARM64 asm volatile"), std::string::npos);
-	EXPECT_NE(moduleAssembly.find("macOS"), std::string::npos);
-}
-
 TEST(Tooling, PseudoEmitterFormatsMetadataAndControlFlow)
 {
 	const ir::Function function = MakeManualToolingFunction();
@@ -202,94 +181,4 @@ TEST(Tooling, CfgDotEscapesQuotedLabelsAndEdges)
 	EXPECT_NE(dot.find("label=\"T\""), std::string::npos);
 	EXPECT_NE(dot.find("label=\"F\""), std::string::npos);
 	EXPECT_NE(dot.find("v0 = const"), std::string::npos);
-}
-
-TEST(Tooling, Arm64EmitterCoversMajorOpcodesAndPlatforms)
-{
-	// Given
-	ir::Function function{};
-	function.name = "arm64_manual";
-
-	const ValueId boolValue{ AppendValue(function, DataType::Bool) };
-	const ValueId leftValue{ AppendValue(function, DataType::Int64) };
-	const ValueId rightValue{ AppendValue(function, DataType::Int64) };
-	const ValueId copyValue{ AppendValue(function, DataType::Int64) };
-	const ValueId addValue{ AppendValue(function, DataType::Int64) };
-	const ValueId subValue{ AppendValue(function, DataType::Int64) };
-	const ValueId andValue{ AppendValue(function, DataType::Int64) };
-	const ValueId orValue{ AppendValue(function, DataType::Int64) };
-	const ValueId xorValue{ AppendValue(function, DataType::Int64) };
-	const ValueId shlValue{ AppendValue(function, DataType::Int64) };
-	const ValueId shrValue{ AppendValue(function, DataType::Int64) };
-	const ValueId mulValue{ AppendValue(function, DataType::Int64) };
-	const ValueId divValue{ AppendValue(function, DataType::Int64) };
-	const ValueId modValue{ AppendValue(function, DataType::Int64) };
-	const ValueId negValue{ AppendValue(function, DataType::Int64) };
-	const ValueId notValue{ AppendValue(function, DataType::Int64) };
-	const ValueId cmpValue{ AppendValue(function, DataType::Bool) };
-	const ValueId callValue{ AppendValue(function, DataType::Int64) };
-
-	ir::Block entryBlock{ "entry", BlockId{ 0 }, {} };
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Const, {}, boolValue, {}, {}, {}, {}, ir::Constant{ false } });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Const, {}, leftValue, {}, {}, {}, {}, ir::Constant{ int64_t(5) } });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Const, {}, rightValue, {}, {}, {}, {}, ir::Constant{ int64_t(3) } });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Copy, { leftValue }, copyValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Add, { leftValue, rightValue }, addValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Sub, { leftValue, rightValue }, subValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::And, { leftValue, rightValue }, andValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Or, { leftValue, rightValue }, orValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Xor, { leftValue, rightValue }, xorValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Shl, { leftValue, rightValue }, shlValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Shr, { leftValue, rightValue }, shrValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Mul, { leftValue, rightValue }, mulValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Div, { leftValue, rightValue }, divValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Mod, { leftValue, rightValue }, modValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Neg, { leftValue }, negValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Not, { rightValue }, notValue, {}, {}, {}, {}, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::Cmp, { leftValue, rightValue }, cmpValue, {}, {}, {}, CmpKind::Le, {} });
-	entryBlock.instrs.push_back(ir::Instr{ ir::Op::BrTrue, { boolValue }, {}, BlockId{ 1 }, BlockId{ 2 }, {}, {}, {} });
-
-	ir::Block thenBlock{ "then", BlockId{ 1 }, {} };
-	thenBlock.instrs.push_back(ir::Instr{ ir::Op::Call, { leftValue }, callValue, {}, {}, std::string{ "callee" }, {}, {} });
-	thenBlock.instrs.push_back(ir::Instr{ ir::Op::Jmp, {}, {}, BlockId{ 0 }, {}, {}, {}, {} });
-
-	ir::Block elseBlock{ "else", BlockId{ 2 }, {} };
-	elseBlock.instrs.push_back(ir::Instr{ ir::Op::Load, { leftValue }, copyValue, {}, {}, {}, {}, {} });
-	elseBlock.instrs.push_back(ir::Instr{ ir::Op::Store, { leftValue, copyValue }, {}, {}, {}, {}, {}, {} });
-	elseBlock.instrs.push_back(ir::Instr{ ir::Op::Ret, { callValue }, {}, {}, {}, {}, {}, {} });
-
-	function.blocks.push_back(std::move(entryBlock));
-	function.blocks.push_back(std::move(thenBlock));
-	function.blocks.push_back(std::move(elseBlock));
-
-	// When
-	const std::string linuxAssembly = EmitArm64AsmVolatile(function, Arm64Platform::Linux);
-	const std::string macAssembly = EmitArm64AsmVolatile(function, Arm64Platform::MacOs);
-
-	// Then
-	EXPECT_NE(linuxAssembly.find("add "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("sub "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("and "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("orr "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("eor "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("lsl "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("asr "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("mul "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("sdiv "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("msub "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("neg "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("mvn "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("cmp "), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("cset"), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("cbnz"), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("b 0b"), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("b 2f"), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("bl callee"), std::string::npos);
-	EXPECT_NE(linuxAssembly.find("\"x0\""), std::string::npos);
-
-	EXPECT_NE(macAssembly.find("bl _callee"), std::string::npos);
-
-	EXPECT_TRUE(
-	    HostArm64Platform() == Arm64Platform::Linux || HostArm64Platform() == Arm64Platform::MacOs ||
-	    HostArm64Platform() == Arm64Platform::Windows);
 }

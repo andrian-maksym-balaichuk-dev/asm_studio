@@ -157,6 +157,52 @@ TEST_F(NativeCode, MatchesTheSimulatorWhenRegistersSpill)
 	ExpectSameAsSimulator(source, Folder());
 }
 
+// The assembly text has no syntax for these operations, so the IR is written by hand.
+TEST_F(NativeCode, MatchesTheSimulatorOnBitOperations)
+{
+	ir::Function function{};
+	function.name = "main";
+	function.blocks.push_back({ "entry", BlockId{ 0 }, {} });
+	const auto emit{ [&function](const ir::Op op, std::vector<ValueId> inputs, const std::int64_t constant = 0) {
+		const ValueId output{ static_cast<std::uint32_t>(function.values.size()) };
+		function.values.push_back({ DataType::Int64, std::nullopt });
+		ir::Instr instr{};
+		instr.op = op;
+		instr.inputs = std::move(inputs);
+		instr.output = output;
+		if (op == ir::Op::Const)
+		{
+			instr.constVal = ir::Constant{ constant };
+		}
+		function.blocks[0].instrs.push_back(std::move(instr));
+		return output;
+	} };
+
+	const ValueId left{ emit(ir::Op::Const, {}, -1234567) };
+	const ValueId right{ emit(ir::Op::Const, {}, 5) };
+	ValueId total{ emit(ir::Op::Const, {}) };
+	for (const auto op : { ir::Op::And, ir::Op::Or, ir::Op::Xor, ir::Op::Shl, ir::Op::Shr, ir::Op::Mod })
+	{
+		// Scaling keeps one wrong result from cancelling against another.
+		total = emit(ir::Op::Mul, { total, right });
+		total = emit(ir::Op::Add, { total, emit(op, { left, right }) });
+	}
+	for (const auto op : { ir::Op::Neg, ir::Op::Not })
+	{
+		total = emit(ir::Op::Mul, { total, right });
+		total = emit(ir::Op::Add, { total, emit(op, { left }) });
+	}
+	ir::Instr ret{};
+	ret.op = ir::Op::Ret;
+	ret.inputs = { total };
+	function.blocks[0].instrs.push_back(std::move(ret));
+
+	ir::Module module{};
+	module.functions.push_back(std::move(function));
+	const engine::Session session{ std::move(module) };
+	for (const Host& host : Hosts()) { EXPECT_EQ(Execute(session, host, Folder()), Expected(session)) << host.flags; }
+}
+
 TEST_F(NativeCode, MatchesTheSimulatorOnRandomPrograms)
 {
 	std::uint32_t state{ 99 };

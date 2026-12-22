@@ -14,7 +14,7 @@ asmstudio_add_module(opt
         opt/UnreachableBlockEliminationPass.cpp
     DEPENDS ir)
 asmstudio_add_module(sim SOURCES sim/Simulator.cpp DEPENDS ir)
-asmstudio_add_module(emit SOURCES emit/Arm64Emitter.cpp emit/NativeEmitter.cpp emit/PseudoEmitter.cpp DEPENDS ir)
+asmstudio_add_module(emit SOURCES emit/NativeEmitter.cpp emit/PseudoEmitter.cpp DEPENDS ir)
 asmstudio_add_module(analysis SOURCES analysis/CfgDot.cpp analysis/Explain.cpp DEPENDS ir)
 asmstudio_add_module(text SOURCES text/Lowering.cpp DEPENDS ir)
 asmstudio_add_module(lang SOURCES lang/Compiler.cpp DEPENDS support)
