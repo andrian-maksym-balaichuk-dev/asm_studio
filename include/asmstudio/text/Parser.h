@@ -8,6 +8,12 @@
 
 namespace asmstudio::text
 {
+	/**
+	 * @brief Parses assembly text, collecting complaints instead of stopping.
+	 *
+	 * @param src Text the result views into.
+	 * @return The parsed program.
+	 */
 	[[nodiscard]] constexpr ParsedProgram Parse(std::string_view src) noexcept
 	{
 		ParsedProgram parsedProgram{};

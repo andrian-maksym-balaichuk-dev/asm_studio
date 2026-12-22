@@ -6,9 +6,18 @@
 
 namespace asmstudio
 {
-	// Translates the control flow graph of an IR function / module into a Graphviz DOT format string for visualization.
-	// The resulting DOT string can be rendered using Graphviz tools to visualize the structure of the control flow
-	// graph, with nodes representing basic blocks and edges representing control flow between them.
+	/**
+	 * @brief Draws the control flow of a function.
+	 *
+	 * @param function Function to draw.
+	 * @return Graphviz DOT text.
+	 */
 	[[nodiscard]] std::string ToDot(const ir::Function& function);
+	/**
+	 * @brief Draws the control flow of every function.
+	 *
+	 * @param module Module to draw.
+	 * @return Graphviz DOT text.
+	 */
 	[[nodiscard]] std::string ToDot(const ir::Module& module);
 } // namespace asmstudio

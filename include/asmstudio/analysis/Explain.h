@@ -6,8 +6,18 @@
 
 namespace asmstudio
 {
-	// Generates a human-readable explanation of the IR function / module as a string.
-	// This is intended for debugging and educational purposes, not for actual code generation.
+	/**
+	 * @brief Summarizes a function in words.
+	 *
+	 * @param function Function to describe.
+	 * @return The summary.
+	 */
 	[[nodiscard]] std::string Explain(const ir::Function& function);
+	/**
+	 * @brief Summarizes every function in words.
+	 *
+	 * @param module Module to describe.
+	 * @return The summary.
+	 */
 	[[nodiscard]] std::string Explain(const ir::Module& module);
 } // namespace asmstudio

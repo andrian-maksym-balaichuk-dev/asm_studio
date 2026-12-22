@@ -6,8 +6,18 @@
 
 namespace asmstudio
 {
-	// Translates an IR function / module into a human-readable pseudo-assembly listing as a string.
-	// This is intended for debugging and educational purposes, not for actual code generation.
+	/**
+	 * @brief Writes a readable listing; it is not meant to assemble.
+	 *
+	 * @param function Function to list.
+	 * @return The listing.
+	 */
 	[[nodiscard]] std::string EmitPseudoAsm(const ir::Function& function);
+	/**
+	 * @brief Writes a readable listing of every function.
+	 *
+	 * @param module Module to list.
+	 * @return The listing.
+	 */
 	[[nodiscard]] std::string EmitPseudoAsm(const ir::Module& module);
 } // namespace asmstudio

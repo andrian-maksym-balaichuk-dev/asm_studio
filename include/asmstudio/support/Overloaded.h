@@ -2,7 +2,11 @@
 
 namespace asmstudio
 {
-	// Visitor built from lambdas, for std::visit.
+	/**
+	 * @brief Combines lambdas into one visitor for std::visit.
+	 *
+	 * @tparam Ts Callable types to inherit from.
+	 */
 	template <typename... Ts>
 	struct Overloaded : Ts...
 	{

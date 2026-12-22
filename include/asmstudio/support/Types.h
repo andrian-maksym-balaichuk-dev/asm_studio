@@ -5,31 +5,42 @@
 
 namespace asmstudio
 {
+	/**
+	 * @brief Strong id of a register.
+	 */
 	struct RegisterId
 	{
 		std::uint16_t value{};
-		auto operator<=>(const RegisterId&) const noexcept = default;
+		auto operator<=>(const RegisterId&) const noexcept = default; /**< Orders by value. */
 	};
+	/**
+	 * @brief Strong id of a basic block, unique within one function.
+	 */
 	struct BlockId
 	{
 		std::uint32_t value{};
-		auto operator<=>(const BlockId&) const noexcept = default;
+		auto operator<=>(const BlockId&) const noexcept = default; /**< Orders by value. */
 	};
+	/**
+	 * @brief Strong id of a value: the index into ir::Function::values.
+	 */
 	struct ValueId
 	{
 		std::uint32_t value{};
-		auto operator<=>(const ValueId&) const noexcept = default;
+		auto operator<=>(const ValueId&) const noexcept = default; /**< Orders by value. */
 	};
+	/**
+	 * @brief Strong id of an instruction.
+	 */
 	struct InstrId
 	{
 		std::uint32_t value{};
-		auto operator<=>(const InstrId&) const noexcept = default;
+		auto operator<=>(const InstrId&) const noexcept = default; /**< Orders by value. */
 	};
 
-	// ---------------------------------------------------------------------------
-	// Enumerations.
-	// ---------------------------------------------------------------------------
-
+	/**
+	 * @brief Type of an IR value.
+	 */
 	enum class DataType : std::uint8_t
 	{
 		Int8,
@@ -47,6 +58,9 @@ namespace asmstudio
 		Void,
 	};
 
+	/**
+	 * @brief Which passes run. Experimental runs the same passes as Aggressive.
+	 */
 	enum class OptimizationLevel : std::uint8_t
 	{
 		None,
@@ -55,6 +69,9 @@ namespace asmstudio
 		Experimental,
 	};
 
+	/**
+	 * @brief Binary operator of a DSL expression.
+	 */
 	enum class BinOp : std::uint8_t
 	{
 		Add,
@@ -69,6 +86,9 @@ namespace asmstudio
 		Shr,
 	};
 
+	/**
+	 * @brief Unary operator of a DSL expression.
+	 */
 	enum class UnaryOp : std::uint8_t
 	{
 		Neg,
@@ -76,6 +96,9 @@ namespace asmstudio
 		BitNot,
 	};
 
+	/**
+	 * @brief Comparison of the left operand with the right one.
+	 */
 	enum class CmpKind : std::uint8_t
 	{
 		Lt,
@@ -86,6 +109,12 @@ namespace asmstudio
 		Gt,
 	};
 
+	/**
+	 * @brief Checks for an integer-like type; Bool and Ptr count.
+	 *
+	 * @param t Type to test.
+	 * @return True for every type except floats and Void.
+	 */
 	[[nodiscard]] constexpr bool IsIntegerType(const DataType t) noexcept
 	{
 		switch (t)
@@ -106,16 +135,34 @@ namespace asmstudio
 		}
 	}
 
+	/**
+	 * @brief Checks for a floating-point type.
+	 *
+	 * @param t Type to test.
+	 * @return True for Float32 and Float64.
+	 */
 	[[nodiscard]] constexpr bool IsFloatType(const DataType t) noexcept
 	{
 		return t == DataType::Float32 || t == DataType::Float64;
 	}
 
+	/**
+	 * @brief Checks for a signed integer type.
+	 *
+	 * @param t Type to test.
+	 * @return True for Int8 to Int64.
+	 */
 	[[nodiscard]] constexpr bool IsSignedType(const DataType t) noexcept
 	{
 		return t == DataType::Int8 || t == DataType::Int16 || t == DataType::Int32 || t == DataType::Int64;
 	}
 
+	/**
+	 * @brief Gives the short name used in listings.
+	 *
+	 * @param t Type to name.
+	 * @return A name such as "i32".
+	 */
 	[[nodiscard]] constexpr std::string_view DataTypeName(const DataType t) noexcept
 	{
 		switch (t)
@@ -137,6 +184,12 @@ namespace asmstudio
 		return "?";
 	}
 
+	/**
+	 * @brief Gives the short name used in listings.
+	 *
+	 * @param k Comparison to name.
+	 * @return A name such as "lt".
+	 */
 	[[nodiscard]] constexpr std::string_view CmpKindName(const CmpKind k) noexcept
 	{
 		switch (k)
@@ -151,6 +204,12 @@ namespace asmstudio
 		return "?";
 	}
 
+	/**
+	 * @brief Gives the short name used in listings.
+	 *
+	 * @param op Operator to name.
+	 * @return A name such as "add".
+	 */
 	[[nodiscard]] constexpr std::string_view BinOpName(const BinOp op) noexcept
 	{
 		switch (op)

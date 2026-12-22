@@ -7,6 +7,9 @@
 
 namespace asmstudio
 {
+	/**
+	 * @brief An optimization pass: Run() changes a function and returns whether it did; Name() identifies it.
+	 */
 	template <typename P>
 	concept Pass = requires(P pass, ir::Function& function) {
 		{ pass.Run(function) } -> std::same_as<bool>;

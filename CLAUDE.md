@@ -50,3 +50,6 @@ Use the [cpp-skills](https://github.com/andrian-maksym-balaichuk-dev/cpp-skills)
 - Load only the skill the task needs; none for trivial changes.
 
 Web: `emcmake cmake --preset wasm && cmake --build --preset wasm`, then `npm ci && npm run dev` in `web/`.
+
+`.github/workflows/pages.yml` only publishes `web/` to GitHub Pages; tests run locally with the presets.
+Headers carry Doxygen blocks on every type and function.

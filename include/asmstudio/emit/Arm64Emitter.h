@@ -7,13 +7,21 @@
 
 namespace asmstudio
 {
+	/**
+	 * @brief ABI that decides symbol names and the system call instruction.
+	 */
 	enum class Arm64Platform : std::uint8_t
 	{
-		MacOs,   // Mach-O ABI: symbol prefix "_",  svc #0x80
-		Linux,   // ELF ABI:    no symbol prefix,    svc #0
-		Windows, // PE/COFF:    no symbol prefix (MinGW/Clang; MSVC has no inline asm on ARM64)
+		MacOs,   /**< Mach-O ABI: symbol prefix "_",  svc #0x80 */
+		Linux,   /**< ELF ABI:    no symbol prefix,    svc #0 */
+		Windows, /**< PE/COFF:    no symbol prefix (MinGW/Clang; MSVC has no inline asm on ARM64) */
 	};
 
+	/**
+	 * @brief Gives the ABI of the machine that compiled this code.
+	 *
+	 * @return The platform; Linux under WebAssembly.
+	 */
 	[[nodiscard]] constexpr Arm64Platform HostArm64Platform() noexcept
 	{
 #ifdef __APPLE__
@@ -25,9 +33,21 @@ namespace asmstudio
 #endif
 	}
 
-	// Translates an IR function / module into a real ARM64 `asm volatile(...)` block
-	// as a C++ source string ready to embed in generated code or print for inspection.
+	/**
+	 * @brief Writes a function as a C++ `asm volatile` block.
+	 *
+	 * @param function Function to translate.
+	 * @param platform Target ABI.
+	 * @return C++ source text.
+	 */
 	[[nodiscard]] std::string EmitArm64AsmVolatile(const ir::Function& function, Arm64Platform platform = HostArm64Platform());
+	/**
+	 * @brief Writes every function as a C++ `asm volatile` block.
+	 *
+	 * @param module Module to translate.
+	 * @param platform Target ABI.
+	 * @return C++ source text.
+	 */
 	[[nodiscard]] std::string EmitArm64AsmVolatile(const ir::Module& module, Arm64Platform platform = HostArm64Platform());
 
 } // namespace asmstudio

@@ -5,6 +5,9 @@
 
 namespace asmstudio
 {
+	/**
+	 * @brief A point in a source file. file does not own its text.
+	 */
 	struct SourceLocation
 	{
 		std::uint32_t line{};
@@ -12,6 +15,9 @@ namespace asmstudio
 		std::string_view file;
 	};
 
+	/**
+	 * @brief A span of one source line; line and col count from 1.
+	 */
 	struct SourceRange
 	{
 		std::uint32_t line{};

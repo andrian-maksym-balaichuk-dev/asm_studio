@@ -11,8 +11,15 @@ namespace asmstudio
 {
 	class Function;
 
-	// Translates a collection of API-level Function objects into an ir::Module, performing lowering and emitting
-	// diagnostics as needed. Program::Build() calls this once every function is defined.
+	/**
+	 * @brief Translates DSL functions into IR.
+	 *
+	 * @param moduleName Name of the module.
+	 * @param functions Finished functions.
+	 * @param diagnostics Receives problems with the input.
+	 * @return The module.
+	 * @throws std::logic_error If a statement assigns a variable of another function.
+	 */
 	[[nodiscard]] ir::Module
 	Lower(std::string_view moduleName, std::span<const std::unique_ptr<Function>> functions, DiagnosticBag& diagnostics);
 } // namespace asmstudio

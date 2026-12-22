@@ -8,7 +8,11 @@
 
 namespace asmstudio::text
 {
-	// Translates assembly text into a module with one function, "main".
-	// Registers r0-r15 start at zero; a bare `ret` returns r0.
+	/**
+	 * @brief Translates assembly text into a module with one function, "main". Registers start at zero and a bare `ret` returns r0.
+	 *
+	 * @param source Assembly text.
+	 * @return The module, or every problem found. Parser warnings are errors here.
+	 */
 	[[nodiscard]] std::expected<ir::Module, DiagnosticBag> Lower(std::string_view source);
 } // namespace asmstudio::text
