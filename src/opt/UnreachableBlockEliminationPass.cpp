@@ -5,61 +5,71 @@
 
 namespace asmstudio
 {
-namespace
-{
-[[nodiscard]] std::unordered_set<std::uint32_t> findReachableBlockIds(const ir::Function& function)
-{
-    std::unordered_set<std::uint32_t> reachableBlockIds{};
-    std::vector<BlockId> worklist{};
+	namespace
+	{
+		[[nodiscard]] std::unordered_set<std::uint32_t> FindReachableBlockIds(const ir::Function& function)
+		{
+			std::unordered_set<std::uint32_t> reachableBlockIds{};
+			std::vector<BlockId> worklist{};
 
-    worklist.push_back(function.blocks[0].id);
-    reachableBlockIds.insert(function.blocks[0].id.value);
+			worklist.push_back(function.blocks[0].id);
+			reachableBlockIds.insert(function.blocks[0].id.value);
 
-    while (!worklist.empty())
-    {
-        const BlockId currentBlockId{ worklist.back() };
-        worklist.pop_back();
+			while (!worklist.empty())
+			{
+				const BlockId currentBlockId{ worklist.back() };
+				worklist.pop_back();
 
-        const ir::Block* currentBlock{ function.findBlock(currentBlockId) };
-        if (!currentBlock) { continue; }
+				const ir::Block* currentBlock{ function.FindBlock(currentBlockId) };
+				if (!currentBlock)
+				{
+					continue;
+				}
 
-        auto enqueueBlock = [&](BlockId targetBlockId) {
-            if (reachableBlockIds.insert(targetBlockId.value).second)
-            {
-                worklist.push_back(targetBlockId);
-            }
-        };
+				auto enqueueBlock = [&](BlockId targetBlockId) {
+					if (reachableBlockIds.insert(targetBlockId.value).second)
+					{
+						worklist.push_back(targetBlockId);
+					}
+				};
 
-        for (const auto& instruction : currentBlock->instrs)
-        {
-            if (instruction.trueTarget)  { enqueueBlock(*instruction.trueTarget); }
-            if (instruction.falseTarget) { enqueueBlock(*instruction.falseTarget); }
-        }
-    }
+				for (const auto& instruction : currentBlock->instrs)
+				{
+					if (instruction.trueTarget)
+					{
+						enqueueBlock(*instruction.trueTarget);
+					}
+					if (instruction.falseTarget)
+					{
+						enqueueBlock(*instruction.falseTarget);
+					}
+				}
+			}
 
-    return reachableBlockIds;
-}
+			return reachableBlockIds;
+		}
 
-} // namespace
+	} // namespace
 
-[[nodiscard]] bool UnreachableBlockElim::run(ir::Function& function) const
-{
-    if (function.blocks.empty()) { return false; }
+	[[nodiscard]] bool UnreachableBlockElim::Run(ir::Function& function) const
+	{
+		if (function.blocks.empty())
+		{
+			return false;
+		}
 
-    const auto reachableBlockIds{ findReachableBlockIds(function) };
-    const auto previousBlockCount{ function.blocks.size() };
+		const auto reachableBlockIds{ FindReachableBlockIds(function) };
+		const auto previousBlockCount{ function.blocks.size() };
 
-    std::erase_if(
-        function.blocks,
-        [&](const ir::Block& block) {
-            return reachableBlockIds.find(block.id.value) == reachableBlockIds.end();
-        });
+		std::erase_if(function.blocks, [&](const ir::Block& block) {
+			return reachableBlockIds.find(block.id.value) == reachableBlockIds.end();
+		});
 
-    const bool changed{ function.blocks.size() != previousBlockCount };
-    if (changed)
-    {
-        function.rebuildBlockIndex();
-    }
-    return changed;
-}
+		const bool changed{ function.blocks.size() != previousBlockCount };
+		if (changed)
+		{
+			function.RebuildBlockIndex();
+		}
+		return changed;
+	}
 } // namespace asmstudio

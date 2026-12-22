@@ -13,21 +13,21 @@
 
 namespace asmstudio
 {
-// Builds functions through the C++ API and lowers them to IR. It has no output of its own.
-class Program
-{
-public:
-    explicit Program(std::string name);
+	// Builds functions through the C++ API and lowers them to IR. It has no output of its own.
+	class Program
+	{
+	public:
+		explicit Program(std::string name);
 
-    [[nodiscard]] std::string_view name() const noexcept;
+		[[nodiscard]] std::string_view Name() const noexcept;
 
-    Function& createFunction(std::string name);
-    [[nodiscard]] std::span<const std::unique_ptr<Function>> functions() const noexcept;
+		Function& CreateFunction(std::string name);
+		[[nodiscard]] std::span<const std::unique_ptr<Function>> Functions() const noexcept;
 
-    [[nodiscard]] std::expected<ir::Module, DiagnosticBag> build() const;
+		[[nodiscard]] std::expected<ir::Module, DiagnosticBag> Build() const;
 
-private:
-    std::string m_name;
-    std::vector<std::unique_ptr<Function>> m_functions;
-};
+	private:
+		std::string m_name;
+		std::vector<std::unique_ptr<Function>> m_functions;
+	};
 } // namespace asmstudio

@@ -3,25 +3,25 @@
 
 namespace asmstudio
 {
-Variable::Variable(std::string name, const DataType type, const InitValue initialValue)
-: m_name{ std::move(name) }, m_type{ type }, m_init{ initialValue }
-{}
+	Variable::Variable(std::string name, const DataType type, const InitValue initialValue)
+	: m_name{ std::move(name) }, m_type{ type }, m_init{ initialValue }
+	{}
 
-std::string_view Variable::name() const noexcept
-{
-    return m_name;
-}
-DataType Variable::type() const noexcept
-{
-    return m_type;
-}
-const InitValue& Variable::initVariant() const noexcept
-{
-    return m_init;
-}
+	std::string_view Variable::Name() const noexcept
+	{
+		return m_name;
+	}
+	DataType Variable::Type() const noexcept
+	{
+		return m_type;
+	}
+	const InitValue& Variable::InitVariant() const noexcept
+	{
+		return m_init;
+	}
 
-Condition Variable::compare(const CmpKind comparisonKind, const Operand rightOperand) const
-{
-    return Condition{ std::cref(*this), comparisonKind, rightOperand };
-}
+	Condition Variable::Compare(const CmpKind comparisonKind, const Operand rightOperand) const
+	{
+		return Condition{ std::cref(*this), comparisonKind, rightOperand };
+	}
 } // namespace asmstudio

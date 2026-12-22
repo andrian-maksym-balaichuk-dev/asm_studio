@@ -1,8 +1,8 @@
 #pragma once
 
-#include <asmstudio/support/Types.h>
 #include <asmstudio/ir/Module.h>
 #include <asmstudio/opt/Pass.h>
+#include <asmstudio/support/Types.h>
 
 #include <functional>
 #include <string>
@@ -11,80 +11,80 @@
 
 namespace asmstudio
 {
-struct PassEntry
-{
-    std::string name;
-    std::function<bool(ir::Function&)> run;
-};
+	struct PassEntry
+	{
+		std::string name;
+		std::function<bool(ir::Function&)> run;
+	};
 
-class Optimizer
-{
-public:
-    // Register an optimisation pass. Constrained by Pass concept (C++20)
-    // or IsPassV trait (C++17).
-    template <Pass P>
-    void addPass(P pass)
-    {
-        m_passes.push_back({ std::string{ pass.name() }, [passImpl = std::move(pass)](ir::Function& function) mutable {
-                                return passImpl.run(function);
-                            } });
-    }
+	class Optimizer
+	{
+	public:
+		// Register an optimisation pass. Constrained by Pass concept (C++20)
+		// or IsPassV trait (C++17).
+		template <Pass P>
+		void AddPass(P pass)
+		{
+			m_passes.push_back({ std::string{ pass.Name() }, [passImpl = std::move(pass)](ir::Function& function) mutable {
+				                    return passImpl.Run(function);
+			                    } });
+		}
 
-    [[nodiscard]] bool run(ir::Function& function) const;
-    [[nodiscard]] bool run(ir::Module& module) const;
+		[[nodiscard]] bool Run(ir::Function& function) const;
+		[[nodiscard]] bool Run(ir::Module& module) const;
 
-    void setLevel(OptimizationLevel level);
+		void SetLevel(OptimizationLevel level);
 
-    [[nodiscard]] std::size_t passCount() const noexcept
-    {
-        return m_passes.size();
-    }
+		[[nodiscard]] std::size_t PassCount() const noexcept
+		{
+			return m_passes.size();
+		}
 
-    [[nodiscard]] const std::vector<std::string_view>& lastFiredPasses() const noexcept
-    {
-        return m_lastFiredPasses;
-    }
+		[[nodiscard]] const std::vector<std::string_view>& LastFiredPasses() const noexcept
+		{
+			return m_lastFiredPasses;
+		}
 
-private:
-    [[nodiscard]] bool runFixpoint(ir::Function& function, std::vector<std::string_view>* fired) const;
+	private:
+		[[nodiscard]] bool RunFixpoint(ir::Function& function, std::vector<std::string_view>* fired) const;
 
-    std::vector<PassEntry> m_passes;
-    mutable std::vector<std::string_view> m_lastFiredPasses;
-};
+		std::vector<PassEntry> m_passes;
+		mutable std::vector<std::string_view> m_lastFiredPasses;
+	};
 
-struct ConstantFolding
-{
-    [[nodiscard]] static constexpr std::string_view name() noexcept
-    {
-        return "constant-folding";
-    }
-    [[nodiscard]] bool run(ir::Function& function) const;
-};
-struct DeadCodeElim
-{
-    [[nodiscard]] static constexpr std::string_view name() noexcept
-    {
-        return "dead-code-elim";
-    }
-    [[nodiscard]] bool run(ir::Function& function) const;
-};
-struct UnreachableBlockElim
-{
-    [[nodiscard]] static constexpr std::string_view name() noexcept
-    {
-        return "unreachable-block-elim";
-    }
-    [[nodiscard]] bool run(ir::Function& function) const;
-};
-struct JumpSimplification
-{
-    [[nodiscard]] static constexpr std::string_view name() noexcept
-    {
-        return "jump-simplification";
-    }
-    [[nodiscard]] bool run(ir::Function& function) const;
-};
+	struct ConstantFolding
+	{
+		[[nodiscard]] static constexpr std::string_view Name() noexcept
+		{
+			return "constant-folding";
+		}
+		[[nodiscard]] bool Run(ir::Function& function) const;
+	};
+	struct DeadCodeElim
+	{
+		[[nodiscard]] static constexpr std::string_view Name() noexcept
+		{
+			return "dead-code-elim";
+		}
+		[[nodiscard]] bool Run(ir::Function& function) const;
+	};
+	struct UnreachableBlockElim
+	{
+		[[nodiscard]] static constexpr std::string_view Name() noexcept
+		{
+			return "unreachable-block-elim";
+		}
+		[[nodiscard]] bool Run(ir::Function& function) const;
+	};
+	struct JumpSimplification
+	{
+		[[nodiscard]] static constexpr std::string_view Name() noexcept
+		{
+			return "jump-simplification";
+		}
+		[[nodiscard]] bool Run(ir::Function& function) const;
+	};
 
-[[nodiscard]] Optimizer makeOptimizer(OptimizationLevel level);
+	[[nodiscard]] Optimizer MakeOptimizer(OptimizationLevel level);
 
 } // namespace asmstudio
