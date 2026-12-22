@@ -1,29 +1,132 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AsmStudio</title>
-  </head>
-  <body>
-    <header>
-      <h1>AsmStudio</h1>
-      <label>Example <select id="example"></select></label>
-      <label>Optimization
-        <select id="level">
-          <option value="0">none</option>
-          <option value="1">basic</option>
-          <option value="2">aggressive</option>
-        </select>
-      </label>
-    </header>
-    <main>
-      <textarea id="source" spellcheck="false" aria-label="Assembly source"></textarea>
-      <section>
-        <nav id="tabs" aria-label="Views"></nav>
-        <div id="output" aria-live="polite">Loading…</div>
-      </section>
-    </main>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AsmStudio — a compiler playground</title>
+  <meta name="description" content="Write assembly-like code, optimize it, simulate it and draw its control flow in the browser. A C++23 compiler playground.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+  <div id="scrollBar" aria-hidden="true" class="scroll-bar"></div>
+
+  <header class="top">
+    <div class="container">
+      <nav class="nav-bar" aria-label="Main">
+        <a href="#top" class="brand">AsmStudio<span id="section" class="ns" aria-hidden="true"></span></a>
+        <div id="links" class="links">
+          <span id="marker" class="nav-marker" aria-hidden="true" hidden><b>&lt;</b><b>&gt;</b></span>
+          <a href="#playground">Playground</a>
+          <a href="#assembly">Assembly</a>
+          <a href="#modules">Modules</a>
+          <a href="https://github.com/andrian-maksym-balaichuk-dev/asm_studio" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </div>
+        <button id="menuButton" type="button" class="menu-button" aria-label="Menu" aria-haspopup="dialog">☰</button>
+      </nav>
+    </div>
+  </header>
+  <dialog id="menu" class="sheet" aria-label="Menu">
+    <form method="dialog" class="card sheet-card">
+      <button class="sheet-close" aria-label="Close">✕</button>
+      <a class="enter-left" href="#playground">Playground</a>
+      <a class="enter-right" href="#assembly">Assembly</a>
+      <a class="enter-left" href="#modules">Modules</a>
+      <a class="enter-right" href="https://github.com/andrian-maksym-balaichuk-dev/asm_studio" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </form>
+  </dialog>
+
+  <main>
+    <section id="top" class="hero">
+      <div class="container enter-left">
+        <p class="eyebrow accent">// compiler playground · C++23 · WebAssembly</p>
+        <h1>Follow a program <span class="gradient-text">from text to control flow</span></h1>
+        <p class="lead">Write assembly-like text. See the intermediate representation, run it step by step and draw its control flow. Everything runs in your browser.</p>
+        <div class="actions">
+          <a href="#playground" class="btn btn-primary">Open the playground</a>
+          <a href="https://github.com/andrian-maksym-balaichuk-dev/asm_studio" class="btn btn-quiet" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
+          <a href="https://andrian-maksym-balaichuk-dev.github.io" class="btn btn-quiet">About the author</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="playground">
+      <div class="container">
+        <header class="reveal from-left">
+          <p class="eyebrow accent">// playground</p>
+          <h2 class="gradient-text">Edit, optimize, run</h2>
+        </header>
+        <article class="card reveal panel">
+          <div class="toolbar">
+            <div id="examples" class="tabs" role="group" aria-label="Example"></div>
+            <div id="level" class="toggle" role="group" aria-label="Optimization level">
+              <button type="button" data-level="0" aria-pressed="true">none</button>
+              <button type="button" data-level="1" aria-pressed="false">basic</button>
+              <button type="button" data-level="2" aria-pressed="false">aggressive</button>
+            </div>
+          </div>
+          <div class="workbench">
+            <div class="window">
+              <div class="window-bar"><i></i><i></i><i></i><span>program.asm</span></div>
+              <div class="editor">
+                <pre aria-hidden="true"><code id="shadow"></code></pre>
+                <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Assembly source"></textarea>
+              </div>
+            </div>
+            <div class="window">
+              <div class="window-bar"><i></i><i></i><i></i><span id="outputName">run</span></div>
+              <div id="tabs" class="tabs views" role="group" aria-label="View"></div>
+              <div id="output" class="output" tabindex="0" aria-live="polite">Loading…</div>
+            </div>
+          </div>
+          <div class="status">
+            <div id="stageParse" class="stage"><span>parse</span><b>waiting</b></div>
+            <div id="stageOptimize" class="stage"><span>optimize</span><b>waiting</b></div>
+            <div id="stageRun" class="stage"><span>simulate</span><b>waiting</b></div>
+            <div class="stat"><strong id="statValue">—</strong><small>result</small></div>
+            <div class="stat"><strong id="statSteps">—</strong><small>steps</small></div>
+            <div class="stat"><strong id="statSize">—</strong><small>IR instructions</small></div>
+          </div>
+          <p id="passes" class="passes"></p>
+        </article>
+      </div>
+    </section>
+
+    <section id="assembly">
+      <div class="container">
+        <header class="reveal from-left">
+          <p class="eyebrow accent">// assembly</p>
+          <h2 class="gradient-text">A small instruction set</h2>
+        </header>
+        <p class="lead reveal">Registers <code>r0</code>–<code>r15</code> hold signed 64-bit integers, start at zero and wrap on overflow.</p>
+        <div class="grid">
+          <article class="card card-hover reveal"><h3>Data and math</h3><p><code>mov r, x</code></p><p><code>add sub mul div r, x</code></p></article>
+          <article class="card card-hover reveal"><h3>Control flow</h3><p><code>cmp a, b</code></p><p><code>je jne jl jle jg jge label</code></p><p><code>jmp label</code></p></article>
+          <article class="card card-hover reveal"><h3>Return</h3><p><code>ret x</code> returns x</p><p><code>ret</code> returns r0</p></article>
+          <article class="card card-hover reveal"><h3>Not yet</h3><p><code>call push pop load store</code></p><p>The simulator has no memory or shared registers.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="modules">
+      <div class="container">
+        <header class="reveal from-left">
+          <p class="eyebrow accent">// modules</p>
+          <h2 class="gradient-text">One library per concern</h2>
+        </header>
+        <div class="grid">
+          <article class="card card-hover reveal"><h3>Front ends</h3><p>Assembly text and a C++ builder lower to the same IR.</p><p class="tags"><span>text</span><span>dsl</span></p></article>
+          <article class="card card-hover reveal"><h3>Middle</h3><p>Passes rewrite the IR until nothing changes.</p><p class="tags"><span>ir</span><span>opt</span></p></article>
+          <article class="card card-hover reveal"><h3>Back ends</h3><p>Simulate, list as assembly, explain and draw.</p><p class="tags"><span>sim</span><span>emit</span><span>analysis</span></p></article>
+          <article class="card card-hover reveal"><h3>User interfaces</h3><p>The CLI and this page call one class.</p><p class="tags"><span>engine</span><span>cli</span><span>wasm</span></p></article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer><div class="container">© <span id="year"></span> Andrian-Maksym Balaichuk — <span class="tk-key">return</span> <span class="tk-num">0</span>;</div></footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
 </html>

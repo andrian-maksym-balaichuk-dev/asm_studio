@@ -23,7 +23,18 @@ namespace
 			result.set("error", session.error().ToString());
 			return result;
 		}
-		session->Optimize(static_cast<OptimizationLevel>(std::clamp(level, 0, 2)));
+		const auto report{ session->Optimize(static_cast<OptimizationLevel>(std::clamp(level, 0, 2))) };
+
+		std::string passes{};
+		for (const auto& pass : report.firedPasses) { passes += (passes.empty() ? "" : ", ") + pass; }
+		result.set("passes", passes);
+
+		std::size_t instructions{};
+		for (const auto& function : session->Module().functions)
+		{
+			for (const auto& block : function.blocks) { instructions += block.instrs.size(); }
+		}
+		result.set("instructions", instructions);
 
 		result.set("ir", session->IrText());
 		result.set("pseudo", session->Assembly(asmstudio::engine::Target::Pseudo));
@@ -34,6 +45,8 @@ namespace
 		std::string run{};
 		if (const auto outcome{ session->Run("main") })
 		{
+			result.set("value", asmstudio::engine::ValueText(outcome->value));
+			result.set("steps", outcome->trace.size());
 			run = "result: " + asmstudio::engine::ValueText(outcome->value) +
 			    "\nsteps: " + std::to_string(outcome->trace.size()) + "\n\n";
 			const std::size_t shown{ std::min(outcome->trace.size(), MaxShownSteps) };
