@@ -200,7 +200,7 @@ namespace asmstudio
 	{
 		bool changed{};
 		std::size_t passCount{};
-		std::vector<std::string_view> firedPasses;
+		std::vector<std::string> firedPasses;
 	};
 
 	/**
@@ -208,7 +208,7 @@ namespace asmstudio
 	 *
 	 * @param module Module to change.
 	 * @param level Level to apply.
-	 * @return The report. firedPasses views static names.
+	 * @return The report.
 	 */
 	[[nodiscard]] OptimizeReport Optimize(ir::Module& module, OptimizationLevel level);
 

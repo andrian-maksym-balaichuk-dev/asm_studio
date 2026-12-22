@@ -83,6 +83,8 @@ namespace asmstudio
 	{
 		const Optimizer optimizer{ MakeOptimizer(level) };
 		const bool changed{ optimizer.Run(module) };
-		return { .changed = changed, .passCount = optimizer.PassCount(), .firedPasses = optimizer.LastFiredPasses() };
+		const auto& fired{ optimizer.LastFiredPasses() };
+		// Copied: the views point into the local optimizer.
+		return { .changed = changed, .passCount = optimizer.PassCount(), .firedPasses = { fired.begin(), fired.end() } };
 	}
 } // namespace asmstudio

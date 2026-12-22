@@ -286,3 +286,20 @@ TEST(Optimizer, LevelExperimentalMatchesAggressivePipelineShape)
 	auto experimental = MakeOptimizer(OptimizationLevel::Experimental);
 	EXPECT_EQ(experimental.PassCount(), aggressive.PassCount());
 }
+
+TEST(Optimizer, ReportNamesOutliveTheOptimizer)
+{
+	ir::Function fn = MakeSimpleFn("report");
+	ir::Instr unused;
+	unused.op = ir::Op::Const;
+	unused.output = AddValue(fn, DataType::Int64, ir::Constant{ int64_t(1) });
+	unused.constVal = ir::Constant{ int64_t(1) };
+	AddInstr(fn, 0, unused);
+	ir::Module module;
+	module.functions.push_back(std::move(fn));
+
+	const OptimizeReport report{ Optimize(module, OptimizationLevel::Basic) };
+
+	ASSERT_FALSE(report.firedPasses.empty());
+	EXPECT_EQ(report.firedPasses.back(), "dead-code-elim");
+}
